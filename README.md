@@ -1,12 +1,15 @@
 # 매일 동기부여 글귀 자동 게시기
 
-매일 아침 7시(한국시간)에 글귀 이미지를 만들어 인스타그램에 자동으로 올립니다.
+매일 아침 7시(한국시간)에 글귀 **릴스 영상**(세로 1080×1920, 12~17초, 음악 포함)을 만들어 인스타그램에 자동으로 올립니다.
 
 - **글귀**: 직접 쓴 창작 글귀 50개 + 저작권이 끝난 고전 명언 16개 (`data/quotes.json`)
-- **디자인**: 인기 게시물 스타일 분석(`research/인기요인분석.md`)을 바탕으로 만든 3가지 템플릿
-  - `noir`: 검은 배경, 가운데 작은 글씨
-  - `accent`: 핵심 단어 하나만 주황색으로 강조
-  - `bilingual`: 원문 + 한글 번역 + 출처 (고전 명언 전용)
+- **디자인**: 인기 상위 5개 릴스 분석(`research/상위5개-분석.md`)을 바탕으로 설계
+  - 상단 검은 띠 **후킹 문구**(`config.json` 의 `hooks`, 매일 순환)
+  - 가운데 **검은 박스 자막**이 한 줄씩 등장, 마지막에 핵심 단어 주황색 강조
+  - 움직이는 배경 3종(모두 코드로 그림): `film` 흑백 필름 / `dusk` 노을 도시 / `rain` 밤비
+  - 하단 계정 로고, 직접 만든(코드로 합성한) 배경 음악 → 저작권 문제 없음
+- **캡션**: 본문 → 좋아요·저장·공유 유도 문구 → 계정명 → 해시태그 6개
+- 사진 한 장 방식으로 되돌리려면 `config.json` 의 `"format"` 을 `"image"` 로 바꾸세요.
 - **게시**: 인스타그램 **공식 API**만 사용 (비밀번호 로그인 방식이 아니라 계정 정지 위험이 낮음)
 - **비용**: 무료 (GitHub Actions 무료 사용량 안에서 동작)
 
@@ -56,6 +59,7 @@ GitHub → Settings → Developer settings → **Fine-grained tokens** 에서 �
    → 이미지가 만들어지고 게시 직전까지 진행되는지 확인합니다(실제 게시 안 함).
 3. 한 번 더 **Run workflow** 를 `dry_run` 칸을 비우고 실행 → 인스타에 실제로 올라가는지 확인합니다.
 4. 이후로는 매일 아침 7시에 자동으로 올라갑니다.
+5. 오늘 이미 올렸는데 한 번 더 올리고 싶으면 `force` 칸에 `1` 을 넣고 실행합니다.
 
 ---
 
@@ -66,7 +70,9 @@ GitHub → Settings → Developer settings → **Fine-grained tokens** 에서 �
 | 게시 시간 변경 | `.github/workflows/daily-post.yml` 의 `cron` (UTC 기준. 한국시간 −9시간) |
 | 글귀 추가 | `data/quotes.json` 맨 아래에 같은 형식으로 추가 (`id`는 겹치지 않게) |
 | 해시태그·문구 변경 | `config.json` 의 `hashtagPool`, `ctaLines` |
-| 디자인 미리보기 | 내 컴퓨터에서 `npm install` 후 `npm run preview` → `previews/` 폴더 확인 |
+| 후킹 문구 변경 | `config.json` 의 `hooks` |
+| 디자인 미리보기 | 내 컴퓨터에서 `npm install` 후 `npm run preview` → `previews/` 폴더에 커버 이미지 |
+| 영상 미리보기 | `npm run preview -- 3 video` → 릴스 영상 3개 (ffmpeg 는 자동 설치됨) |
 
 글귀 형식:
 ```json
@@ -82,7 +88,9 @@ GitHub → Settings → Developer settings → **Fine-grained tokens** 에서 �
 - 배경은 코드로 그린 것만 사용합니다. 외부 사진을 쓰려면 Unsplash처럼 상업적 이용이 허락된 것만 쓰세요.
 
 ## 문제 해결
-- **"이미지가 5분 안에 공개되지 않았습니다"**: 저장소가 Private이면 생깁니다. Public으로 바꾸거나,
+- **릴스 컨테이너 상태 ERROR**: 인스타가 raw.githubusercontent.com 의 영상을 못 가져간 경우일 수 있습니다.
+  GitHub Pages를 켜고 아래처럼 `IMAGE_BASE_URL` 을 설정하세요.
+- **"파일이 5분 안에 공개되지 않았습니다"**: 저장소가 Private이면 생깁니다. Public으로 바꾸거나,
   GitHub Pages를 켜고 Variable `IMAGE_BASE_URL` 에 `https://<아이디>.github.io/<저장소>` 를 넣으세요.
 - **"인스타그램 API 오류 … (code 190)"**: 토큰 만료입니다. 2단계에서 새로 받아 Secret을 바꾸세요.
 - **게시가 몇십 분 늦음**: GitHub 예약 실행은 사용량이 많을 때 늦어질 수 있습니다. 정상입니다.

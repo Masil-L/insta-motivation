@@ -27,7 +27,7 @@ const FONT_CANDIDATES = {
 };
 
 let fontsLoaded = false;
-function loadFonts() {
+export function loadFonts() {
   if (fontsLoaded) return;
   for (const [alias, paths] of Object.entries(FONT_CANDIDATES)) {
     const path = paths.find((p) => existsSync(p));

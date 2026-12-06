@@ -42,9 +42,15 @@ function pickSome(list, count, seed) {
 
 export function buildCaption(quote, config, date) {
   const n = dayNumber(date);
-  const body = quote.text.replace(/\n/g, " ");
+  // 인기 릴스 캡션 구조: 본문 → 여백 → 좋아요/저장/공유 유도 → 계정 → 해시태그 소수
+  const body = quote.text;
   const credit = quote.author ? `\n— ${quote.author}${quote.source ? `, ${quote.source}` : ""}` : "";
   const cta = config.ctaLines[n % config.ctaLines.length];
   const tags = pickSome(config.hashtagPool, config.hashtagsPerPost, n).join(" ");
-  return `${body}${credit}\n\n${cta}\n${config.handle}\n.\n.\n${tags}`;
+  return `${body}${credit}\n.\n.\n${cta}\n\n${config.handle}\n\n${tags}`;
+}
+
+export function pickHook(config, date) {
+  const hooks = config.hooks ?? [];
+  return hooks.length ? hooks[dayNumber(date) % hooks.length] : null;
 }

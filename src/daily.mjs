@@ -1,24 +1,27 @@
 // 하루 한 번 실행되는 게시 스크립트 (두 단계)
 //
-//   node src/daily.mjs prepare   오늘의 글귀를 골라 posts/날짜.jpg 와 posts/날짜.json 을 만듭니다.
+//   node src/daily.mjs prepare   오늘의 글귀를 골라 릴스 영상(posts/날짜.mp4)과 커버(posts/날짜.jpg)를 만듭니다.
+//                                config.json 의 format 이 "image" 면 사진 한 장(posts/날짜.jpg)을 만듭니다.
 //                                (이후 GitHub Actions가 이 파일을 저장소에 push → 공개 URL이 생김)
-//   node src/daily.mjs publish   그 이미지 URL로 인스타그램 공식 API에 게시하고 data/state.json 을 갱신합니다.
+//   node src/daily.mjs publish   그 URL로 인스타그램 공식 API에 게시하고 data/state.json 을 갱신합니다.
 //
 // 필요한 환경변수 (publish 단계)
-//   IG_ACCESS_TOKEN   인스타그램 장기 액세스 토큰 (GitHub Secret)
-//   IG_USER_ID        인스타그램 사용자 ID (없으면 "me")
-//   IMAGE_BASE_URL    이미지가 공개되는 주소. 없으면 GitHub 저장소의 raw 주소를 자동 사용
+//   IG_ACCESS_TOKEN   인스타그램 액세스 토큰 (GitHub Secret)
+//   IG_USER_ID        인스타그램 사용자 ID (GitHub Secret)
+//   IMAGE_BASE_URL    파일이 공개되는 주소. 없으면 GitHub 저장소의 raw 주소를 자동 사용
 //   DRY_RUN=1         실제 게시하지 않고 할 일만 출력
-import { mkdir, writeFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { mkdir, writeFile, readdir, rm } from "node:fs/promises";
 import { renderQuote, pickTemplate } from "./render.mjs";
-import { path, readJson, writeJson, loadConfig, buildCaption, today, dayNumber } from "./common.mjs";
+import { renderReel, pickTheme } from "./reel.mjs";
+import { path, readJson, writeJson, loadConfig, buildCaption, pickHook, today, dayNumber } from "./common.mjs";
 
 const STATE_FILE = path("data/state.json");
+const KEEP_DAYS = 7; // 저장소가 커지지 않도록 지난 파일은 7일 뒤 삭제
 const config = await loadConfig();
 const date = process.env.POST_DATE || today(config.timezone);
 const state = await readJson(STATE_FILE, { nextIndex: 0, history: [] });
-const already = state.history.find((h) => h.date === date);
+// FORCE=1 이면 오늘 이미 올렸어도 한 번 더 올립니다 (수동 실행용)
+const already = process.env.FORCE ? null : state.history.find((h) => h.date === date);
 
 const mode = process.argv[2];
 if (mode === "prepare") await prepare();
@@ -35,16 +38,28 @@ async function prepare() {
   if (state.nextIndex > 0 && state.nextIndex % quotes.length === 0) {
     console.warn("⚠ 글귀를 한 바퀴 다 썼습니다. data/quotes.json 에 새 글귀를 추가해 주세요.");
   }
-  const template = pickTemplate(quote, dayNumber(date));
   await mkdir(path("posts"), { recursive: true });
-  await writeFile(path("posts", `${date}.jpg`), await renderQuote(quote, { template, handle: config.handle }));
-  await writeJson(path("posts", `${date}.json`), {
-    date,
-    quoteId: quote.id,
-    template,
-    caption: buildCaption(quote, config, date),
-  });
-  console.log(`✔ 준비 완료: posts/${date}.jpg (${quote.id}, ${template})`);
+  await cleanupOldPosts();
+
+  const format = config.format === "image" ? "image" : "reel";
+  const meta = { date, quoteId: quote.id, format, caption: buildCaption(quote, config, date) };
+
+  if (format === "reel") {
+    const theme = pickTheme(quote, dayNumber(date));
+    const hook = pickHook(config, date);
+    const r = await renderReel(quote, {
+      out: path("posts", `${date}.mp4`),
+      cover: path("posts", `${date}.jpg`),
+      theme, hook, handle: config.handle, seed: date,
+    });
+    Object.assign(meta, { template: theme, hook, duration: r.duration });
+  } else {
+    const template = pickTemplate(quote, dayNumber(date));
+    await writeFile(path("posts", `${date}.jpg`), await renderQuote(quote, { template, handle: config.handle }));
+    meta.template = template;
+  }
+  await writeJson(path("posts", `${date}.json`), meta);
+  console.log(`✔ 준비 완료: ${format} (${quote.id}, ${meta.template})`);
 }
 
 async function publish() {
@@ -52,7 +67,9 @@ async function publish() {
   const meta = await readJson(path("posts", `${date}.json`));
   const base = (process.env.IMAGE_BASE_URL || defaultBaseUrl()).replace(/\/$/, "");
   const imageUrl = `${base}/posts/${date}.jpg`;
-  console.log(`이미지 URL: ${imageUrl}`);
+  const videoUrl = `${base}/posts/${date}.mp4`;
+  const isReel = meta.format === "reel";
+  console.log(`형식: ${isReel ? "릴스" : "사진"} / ${isReel ? videoUrl : imageUrl}`);
 
   if (process.env.DRY_RUN) {
     console.log("[DRY_RUN] 아래 캡션으로 게시할 예정입니다:\n" + meta.caption);
@@ -61,42 +78,49 @@ async function publish() {
 
   const token = need("IG_ACCESS_TOKEN");
   const userId = process.env.IG_USER_ID || "me";
-  // "IG"로 시작하는 토큰 = 인스타그램 로그인 토큰 → graph.instagram.com
-  // 그 외(시스템 사용자 토큰 등) = graph.facebook.com
+  // "IG"로 시작하는 토큰 = 인스타그램 로그인 토큰 → graph.instagram.com, 그 외 = graph.facebook.com
   const host = token.startsWith("IG") ? "graph.instagram.com" : "graph.facebook.com";
   const api = `https://${host}/${config.graphApiVersion}`;
 
-  await waitForUrl(imageUrl);
+  await waitForUrl(isReel ? videoUrl : imageUrl);
+  if (isReel) await waitForUrl(imageUrl);
 
   // 1) 게시물 컨테이너 만들기
-  const container = await call(`${api}/${userId}/media`, {
-    image_url: imageUrl,
-    caption: meta.caption,
-    access_token: token,
-  });
+  const params = isReel
+    ? { media_type: "REELS", video_url: videoUrl, cover_url: imageUrl, share_to_feed: "true", caption: meta.caption, access_token: token }
+    : { image_url: imageUrl, caption: meta.caption, access_token: token };
+  const container = await call(`${api}/${userId}/media`, params);
   console.log(`컨테이너 생성: ${container.id}`);
 
-  // 2) 인스타가 이미지를 가져갈 때까지 대기
-  for (let i = 0; i < 20; i++) {
-    const s = await call(`${api}/${container.id}?fields=status_code&access_token=${encodeURIComponent(token)}`);
-    if (s.status_code === "FINISHED") break;
-    if (s.status_code === "ERROR" || s.status_code === "EXPIRED") throw new Error(`컨테이너 상태 ${s.status_code}`);
-    await sleep(5000);
+  // 2) 인스타가 파일을 가져가 처리할 때까지 대기 (영상은 1~3분 걸릴 수 있음)
+  let status = "";
+  for (let i = 0; i < (isReel ? 60 : 20); i++) {
+    const s = await call(`${api}/${container.id}?fields=status_code,status&access_token=${encodeURIComponent(token)}`);
+    status = s.status_code;
+    if (status === "FINISHED") break;
+    if (status === "ERROR" || status === "EXPIRED") throw new Error(`컨테이너 상태 ${status}: ${s.status ?? ""}`);
+    await sleep(isReel ? 10000 : 5000);
   }
+  if (status !== "FINISHED") throw new Error(`처리가 끝나지 않았습니다 (마지막 상태: ${status})`);
 
   // 3) 게시
-  const published = await call(`${api}/${userId}/media_publish`, {
-    creation_id: container.id,
-    access_token: token,
-  });
+  const published = await call(`${api}/${userId}/media_publish`, { creation_id: container.id, access_token: token });
   console.log(`✔ 게시 완료: media id ${published.id}`);
 
-  state.history.push({ date, quoteId: meta.quoteId, template: meta.template, mediaId: published.id });
+  state.history.push({ date, quoteId: meta.quoteId, format: meta.format, template: meta.template, mediaId: published.id });
   state.nextIndex += 1;
   await writeJson(STATE_FILE, state);
 }
 
 // ---------- 보조 ----------
+async function cleanupOldPosts() {
+  const cutoff = dayNumber(date) - KEEP_DAYS;
+  for (const f of await readdir(path("posts"))) {
+    const m = f.match(/^(\d{4}-\d\d-\d\d)\./);
+    if (m && dayNumber(m[1]) < cutoff) await rm(path("posts", f), { force: true });
+  }
+}
+
 function defaultBaseUrl() {
   const repo = process.env.GITHUB_REPOSITORY; // 예: myname/insta-motivation
   const branch = process.env.GITHUB_REF_NAME || "main";
@@ -118,7 +142,7 @@ async function waitForUrl(url) {
     if (res?.ok) return;
     await sleep(10000);
   }
-  throw new Error(`이미지가 5분 안에 공개되지 않았습니다: ${url}`);
+  throw new Error(`파일이 5분 안에 공개되지 않았습니다: ${url}`);
 }
 
 async function call(url, body) {
