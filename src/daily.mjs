@@ -154,7 +154,10 @@ function need(name) {
   return v;
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// 함수 선언으로 둬야 위쪽 top-level await 실행 중에도 사용 가능 (const 는 초기화 전 접근 오류)
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
 
 async function waitForUrl(url) {
   for (let i = 0; i < 30; i++) {
