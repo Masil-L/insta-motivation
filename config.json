@@ -1,7 +1,10 @@
 {
   "handle": "@daily_wealthy_one",
   "timezone": "Asia/Seoul",
-  "format": "reel",
+  "slots": {
+    "morning": { "format": "image", "time": "07:00" },
+    "evening": { "format": "reel", "time": "21:00" }
+  },
   "hooks": [
     "멈추고 싶을 때 이걸 봐",
     "오늘 이 말이 필요한 너에게",

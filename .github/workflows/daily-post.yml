@@ -2,10 +2,16 @@ name: 매일 동기부여 글귀 게시
 
 on:
   schedule:
-    # 매일 한국시간 오전 7시 (UTC 22:00). GitHub 사정에 따라 몇 분~수십 분 늦어질 수 있습니다.
-    - cron: "0 22 * * *"
+    # 시간은 UTC 기준(한국시간 −9시간). GitHub 사정에 따라 몇 분~수십 분 늦어질 수 있습니다.
+    - cron: "0 22 * * *" # 한국시간 오전 7시 → 아침(카드뉴스)
+    - cron: "0 12 * * *" # 한국시간 오후 9시 → 저녁(릴스)
   workflow_dispatch: # Actions 탭에서 수동 실행 가능
     inputs:
+      slot:
+        description: "morning = 아침 카드뉴스 / evening = 저녁 릴스"
+        type: choice
+        options: [morning, evening]
+        default: morning
       dry_run:
         description: "실제 게시 없이 테스트만 (1 = 테스트)"
         default: ""
@@ -26,6 +32,8 @@ jobs:
     timeout-minutes: 30
     env:
       FORCE: ${{ inputs.force }}
+      # 수동 실행이면 고른 값, 예약 실행이면 시간으로 결정
+      SLOT: ${{ inputs.slot || (github.event.schedule == '0 12 * * *' && 'evening' || 'morning') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -39,7 +47,7 @@ jobs:
 
       - run: npm ci --omit=dev
 
-      - name: 오늘의 릴스 만들기
+      - name: 게시물 만들기 (${{ env.SLOT }})
         run: node src/daily.mjs prepare
         env:
           IG_HANDLE: ${{ vars.IG_HANDLE }}
@@ -49,7 +57,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A posts
-          git diff --cached --quiet || (git commit -m "오늘의 글귀 릴스" && git push)
+          git diff --cached --quiet || (git commit -m "오늘의 글귀 ($SLOT)" && git pull --rebase -q && git push)
 
       - name: 인스타그램에 게시
         run: node src/daily.mjs publish
@@ -63,4 +71,4 @@ jobs:
         if: success()
         run: |
           git add data/state.json
-          git diff --cached --quiet || (git commit -m "게시 기록 갱신" && git push)
+          git diff --cached --quiet || (git commit -m "게시 기록 갱신 ($SLOT)" && git pull --rebase -q && git push)

@@ -40,8 +40,12 @@ function pickSome(list, count, seed) {
   return arr.slice(0, count);
 }
 
-export function buildCaption(quote, config, date) {
-  const n = dayNumber(date);
+export const SLOTS = ["morning", "evening"];
+// 하루 중 몇 번째 게시인지 (아침 0, 저녁 1) — 문구·해시태그·배경이 아침/저녁 다르게 나오도록
+export const slotOffset = (slot) => Math.max(0, SLOTS.indexOf(slot));
+
+export function buildCaption(quote, config, date, slot = "morning") {
+  const n = dayNumber(date) * 2 + slotOffset(slot);
   // 인기 릴스 캡션 구조: 본문 → 여백 → 좋아요/저장/공유 유도 → 계정 → 해시태그 소수
   const body = quote.text;
   const credit = quote.author ? `\n— ${quote.author}${quote.source ? `, ${quote.source}` : ""}` : "";
@@ -50,7 +54,7 @@ export function buildCaption(quote, config, date) {
   return `${body}${credit}\n.\n.\n${cta}\n\n${config.handle}\n\n${tags}`;
 }
 
-export function pickHook(config, date) {
+export function pickHook(config, date, slot = "morning") {
   const hooks = config.hooks ?? [];
-  return hooks.length ? hooks[dayNumber(date) % hooks.length] : null;
+  return hooks.length ? hooks[(dayNumber(date) * 2 + slotOffset(slot)) % hooks.length] : null;
 }

@@ -1,38 +1,45 @@
-// 하루 한 번 실행되는 게시 스크립트 (두 단계)
+// 하루 두 번 실행되는 게시 스크립트 (아침 = 카드뉴스, 저녁 = 릴스, config.json 의 slots 에서 변경)
 //
-//   node src/daily.mjs prepare   오늘의 글귀를 골라 릴스 영상(posts/날짜.mp4)과 커버(posts/날짜.jpg)를 만듭니다.
-//                                config.json 의 format 이 "image" 면 사진 한 장(posts/날짜.jpg)을 만듭니다.
-//                                (이후 GitHub Actions가 이 파일을 저장소에 push → 공개 URL이 생김)
-//   node src/daily.mjs publish   그 URL로 인스타그램 공식 API에 게시하고 data/state.json 을 갱신합니다.
+//   SLOT=morning node src/daily.mjs prepare   그 시간대의 글귀를 골라 파일을 만듭니다.
+//        카드뉴스: posts/날짜-morning.jpg (1080×1350)
+//        릴스:     posts/날짜-evening.mp4 + 커버 posts/날짜-evening.jpg
+//        (이후 GitHub Actions가 이 파일을 저장소에 push → 공개 URL이 생김)
+//   SLOT=morning node src/daily.mjs publish   그 URL로 인스타그램 공식 API에 게시하고 data/state.json 을 갱신합니다.
 //
-// 필요한 환경변수 (publish 단계)
+// 필요한 환경변수
+//   SLOT              morning | evening (없으면 morning)
 //   IG_ACCESS_TOKEN   인스타그램 액세스 토큰 (GitHub Secret)
 //   IG_USER_ID        인스타그램 사용자 ID (GitHub Secret)
 //   IMAGE_BASE_URL    파일이 공개되는 주소. 없으면 GitHub 저장소의 raw 주소를 자동 사용
 //   DRY_RUN=1         실제 게시하지 않고 할 일만 출력
+//   FORCE=1           이 시간대에 이미 올렸어도 한 번 더 올리기
 import { mkdir, writeFile, readdir, rm } from "node:fs/promises";
-import { renderQuote, pickTemplate } from "./render.mjs";
+import { createScene, drawFrame } from "./scene.mjs";
 import { renderReel, pickTheme } from "./reel.mjs";
-import { path, readJson, writeJson, loadConfig, buildCaption, pickHook, today, dayNumber } from "./common.mjs";
+import { path, readJson, writeJson, loadConfig, buildCaption, pickHook, today, dayNumber, SLOTS, slotOffset } from "./common.mjs";
 
 const STATE_FILE = path("data/state.json");
 const KEEP_DAYS = 7; // 저장소가 커지지 않도록 지난 파일은 7일 뒤 삭제
 const config = await loadConfig();
 const date = process.env.POST_DATE || today(config.timezone);
+const slot = process.env.SLOT || "morning";
+if (!SLOTS.includes(slot)) throw new Error(`SLOT 은 ${SLOTS.join(" 또는 ")} 이어야 합니다: ${slot}`);
+const format = config.slots?.[slot]?.format ?? (slot === "evening" ? "reel" : "image");
+const name = `${date}-${slot}`;
 const state = await readJson(STATE_FILE, { nextIndex: 0, history: [] });
-// FORCE=1 이면 오늘 이미 올렸어도 한 번 더 올립니다 (수동 실행용)
-const already = process.env.FORCE ? null : state.history.find((h) => h.date === date);
+// 예전 기록(slot 없음)은 아침 게시로 봅니다
+const already = process.env.FORCE ? null : state.history.find((h) => h.date === date && (h.slot ?? "morning") === slot);
 
 const mode = process.argv[2];
 if (mode === "prepare") await prepare();
 else if (mode === "publish") await publish();
 else {
-  console.error("사용법: node src/daily.mjs prepare|publish");
+  console.error("사용법: SLOT=morning|evening node src/daily.mjs prepare|publish");
   process.exit(1);
 }
 
 async function prepare() {
-  if (already) return console.log(`오늘(${date})은 이미 게시했습니다: ${already.quoteId}`);
+  if (already) return console.log(`${date} ${slot} 은 이미 게시했습니다: ${already.quoteId}`);
   const quotes = await readJson(path("data/quotes.json"));
   const quote = quotes[state.nextIndex % quotes.length];
   if (state.nextIndex > 0 && state.nextIndex % quotes.length === 0) {
@@ -41,35 +48,36 @@ async function prepare() {
   await mkdir(path("posts"), { recursive: true });
   await cleanupOldPosts();
 
-  const format = config.format === "image" ? "image" : "reel";
-  const meta = { date, quoteId: quote.id, format, caption: buildCaption(quote, config, date) };
+  // 아침·저녁 배경이 겹치지 않도록 시간대마다 하루씩 밀어서 고름
+  const theme = pickTheme(quote, dayNumber(date) * 2 + slotOffset(slot));
+  const hook = pickHook(config, date, slot);
+  const meta = { date, slot, quoteId: quote.id, format, template: theme, hook, caption: buildCaption(quote, config, date, slot) };
 
   if (format === "reel") {
-    const theme = pickTheme(quote, dayNumber(date));
-    const hook = pickHook(config, date);
     const r = await renderReel(quote, {
-      out: path("posts", `${date}.mp4`),
-      cover: path("posts", `${date}.jpg`),
-      theme, hook, handle: config.handle, seed: date,
+      out: path("posts", `${name}.mp4`),
+      cover: path("posts", `${name}.jpg`),
+      theme, hook, handle: config.handle, seed: name,
     });
-    Object.assign(meta, { template: theme, hook, duration: r.duration });
+    meta.duration = r.duration;
   } else {
-    const template = pickTemplate(quote, dayNumber(date));
-    await writeFile(path("posts", `${date}.jpg`), await renderQuote(quote, { template, handle: config.handle }));
-    meta.template = template;
+    // 카드뉴스: 릴스와 같은 디자인의 정지 화면, 피드에 맞는 4:5 비율
+    const sc = createScene(quote, { W: 1080, H: 1350, theme, hook, handle: config.handle, seed: name });
+    drawFrame(sc, 0, true);
+    await writeFile(path("posts", `${name}.jpg`), await sc.canvas.encode("jpeg", 90));
   }
-  await writeJson(path("posts", `${date}.json`), meta);
-  console.log(`✔ 준비 완료: ${format} (${quote.id}, ${meta.template})`);
+  await writeJson(path("posts", `${name}.json`), meta);
+  console.log(`✔ 준비 완료: ${slot} ${format} (${quote.id}, ${theme})`);
 }
 
 async function publish() {
-  if (already) return console.log(`오늘(${date})은 이미 게시했습니다: ${already.mediaId}`);
-  const meta = await readJson(path("posts", `${date}.json`));
+  if (already) return console.log(`${date} ${slot} 은 이미 게시했습니다: ${already.mediaId}`);
+  const meta = await readJson(path("posts", `${name}.json`));
   const base = (process.env.IMAGE_BASE_URL || defaultBaseUrl()).replace(/\/$/, "");
-  const imageUrl = `${base}/posts/${date}.jpg`;
-  const videoUrl = `${base}/posts/${date}.mp4`;
+  const imageUrl = `${base}/posts/${name}.jpg`;
+  const videoUrl = `${base}/posts/${name}.mp4`;
   const isReel = meta.format === "reel";
-  console.log(`형식: ${isReel ? "릴스" : "사진"} / ${isReel ? videoUrl : imageUrl}`);
+  console.log(`형식: ${isReel ? "릴스" : "카드뉴스"} / ${isReel ? videoUrl : imageUrl}`);
 
   if (process.env.DRY_RUN) {
     console.log("[DRY_RUN] 아래 캡션으로 게시할 예정입니다:\n" + meta.caption);
@@ -107,7 +115,7 @@ async function publish() {
   const published = await call(`${api}/${userId}/media_publish`, { creation_id: container.id, access_token: token });
   console.log(`✔ 게시 완료: media id ${published.id}`);
 
-  state.history.push({ date, quoteId: meta.quoteId, format: meta.format, template: meta.template, mediaId: published.id });
+  state.history.push({ date, slot, quoteId: meta.quoteId, format: meta.format, template: meta.template, mediaId: published.id });
   state.nextIndex += 1;
   await writeJson(STATE_FILE, state);
 }
@@ -116,7 +124,7 @@ async function publish() {
 async function cleanupOldPosts() {
   const cutoff = dayNumber(date) - KEEP_DAYS;
   for (const f of await readdir(path("posts"))) {
-    const m = f.match(/^(\d{4}-\d\d-\d\d)\./);
+    const m = f.match(/^(\d{4}-\d\d-\d\d)[.-]/);
     if (m && dayNumber(m[1]) < cutoff) await rm(path("posts", f), { force: true });
   }
 }
