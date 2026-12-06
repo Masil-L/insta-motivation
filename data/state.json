@@ -1,4 +1,11 @@
 {
-  "nextIndex": 0,
-  "history": []
+  "nextIndex": 1,
+  "history": [
+    {
+      "date": "2026-12-06",
+      "quoteId": "o001",
+      "template": "noir",
+      "mediaId": "18105772961184334"
+    }
+  ]
 }
