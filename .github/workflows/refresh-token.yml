@@ -1,0 +1,25 @@
+name: 인스타그램 토큰 자동 갱신
+
+on:
+  schedule:
+    - cron: "0 3 1,15 * *" # 매달 1일, 15일
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 토큰 갱신 후 Secret 교체
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PAT }} # Secrets 쓰기 권한이 있는 개인 토큰
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "GH_PAT 이 없어 자동 갱신을 건너뜁니다."; exit 0; fi
+          NEW_TOKEN=$(node src/refresh-token.mjs)
+          if [ -z "$NEW_TOKEN" ]; then exit 0; fi
+          echo "::add-mask::$NEW_TOKEN"
+          gh secret set IG_ACCESS_TOKEN --body "$NEW_TOKEN" --repo "$GITHUB_REPOSITORY"

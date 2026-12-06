@@ -1,0 +1,16 @@
+{
+  "name": "insta-motivation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "매일 동기부여 글귀 이미지를 만들어 인스타그램에 자동 게시",
+  "scripts": {
+    "preview": "node src/preview.mjs",
+    "prepare-post": "node src/daily.mjs prepare",
+    "publish-post": "node src/daily.mjs publish",
+    "refresh-token": "node src/refresh-token.mjs"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^0.1.65"
+  }
+}
