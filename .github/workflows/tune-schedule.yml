@@ -1,0 +1,33 @@
+name: 게시 시각 자동 조정 (매주)
+
+on:
+  schedule:
+    - cron: "0 1 * * 1" # 매주 월요일 한국시간 오전 10시
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "결과만 보고 저장하지 않기 (1 = 테스트)"
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  tune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: 내 게시물 성과로 시각 비교
+        run: node src/tune.mjs
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
+      - name: 바뀐 시각 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/schedule.json
+          git diff --cached --quiet || (git commit -m "게시 시각 자동 조정" && git pull --rebase -q && git push)

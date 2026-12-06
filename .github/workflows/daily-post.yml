@@ -1,11 +1,14 @@
 name: 매일 동기부여 글귀 게시
 
+# 게시 시각은 data/schedule.json 에서 정합니다 (조회수 분석 결과, 매주 자동 조정).
+# 아래 예약은 "확인"만 20분마다 합니다. 목표 시각이 지났을 때만 실제로 만들고 올립니다.
 on:
   schedule:
-    # 시간은 UTC 기준(한국시간 −9시간). GitHub 사정에 따라 몇 분~수십 분 늦어질 수 있습니다.
-    - cron: "0 22 * * *" # 한국시간 오전 7시 → 아침(카드뉴스)
-    - cron: "0 12 * * *" # 한국시간 오후 9시 → 저녁(릴스)
-  workflow_dispatch: # Actions 탭에서 수동 실행 가능
+    # UTC 기준 (한국시간 −9시간)
+    - cron: "*/20 20-23 * * *" # 한국 05:00~08:59 (아침 창)
+    - cron: "*/20 0-2 * * *"   # 한국 09:00~11:59 (아침 창)
+    - cron: "*/20 8-14 * * *"  # 한국 17:00~23:59 (저녁 창)
+  workflow_dispatch: # Actions 탭에서 수동 실행 가능 (시각과 상관없이 바로 실행)
     inputs:
       slot:
         description: "morning = 아침 카드뉴스 / evening = 저녁 릴스"
@@ -16,26 +19,44 @@ on:
         description: "실제 게시 없이 테스트만 (1 = 테스트)"
         default: ""
       force:
-        description: "오늘 이미 올렸어도 한 번 더 올리기 (1 = 추가 게시)"
+        description: "그 시간대에 이미 올렸어도 한 번 더 올리기 (1 = 추가 게시)"
         default: ""
 
 permissions:
   contents: write
 
-concurrency:
-  group: daily-post
-  cancel-in-progress: false
-
 jobs:
-  post:
+  gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      FORCE: ${{ inputs.force }}
-      # 수동 실행이면 고른 값, 예약 실행이면 시간으로 결정
-      SLOT: ${{ inputs.slot || (github.event.schedule == '0 12 * * *' && 'evening' || 'morning') }}
+    timeout-minutes: 3
+    outputs:
+      slot: ${{ steps.gate.outputs.slot }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main # 최신 게시 기록을 읽기 위해 항상 최신 main
+      - name: 지금 올릴 차례인지 확인
+        id: gate
+        run: node src/gate.mjs
+        env:
+          SLOT: ${{ inputs.slot }}
+
+  post:
+    needs: gate
+    if: needs.gate.outputs.slot != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: daily-post
+      cancel-in-progress: false
+    env:
+      FORCE: ${{ inputs.force }}
+      DRY_RUN: ${{ inputs.dry_run }}
+      SLOT: ${{ needs.gate.outputs.slot }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main # 앞선 실행이 남긴 기록까지 반영 (중복 게시 방지)
 
       - uses: actions/setup-node@v4
         with:
@@ -65,7 +86,6 @@ jobs:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IMAGE_BASE_URL: ${{ vars.IMAGE_BASE_URL }}
-          DRY_RUN: ${{ inputs.dry_run }}
 
       - name: 게시 기록 저장
         if: success()

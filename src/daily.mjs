@@ -16,7 +16,7 @@
 import { mkdir, writeFile, readdir, rm } from "node:fs/promises";
 import { createScene, drawFrame } from "./scene.mjs";
 import { renderReel, pickTheme } from "./reel.mjs";
-import { path, readJson, writeJson, loadConfig, buildCaption, pickHook, today, dayNumber, SLOTS, slotOffset } from "./common.mjs";
+import { path, readJson, writeJson, loadConfig, buildCaption, pickHook, today, dayNumber, SLOTS, slotOffset, targetTime } from "./common.mjs";
 
 const STATE_FILE = path("data/state.json");
 const KEEP_DAYS = 7; // 저장소가 커지지 않도록 지난 파일은 7일 뒤 삭제
@@ -51,7 +51,16 @@ async function prepare() {
   // 아침·저녁 배경이 겹치지 않도록 시간대마다 하루씩 밀어서 고름
   const theme = pickTheme(quote, dayNumber(date) * 2 + slotOffset(slot));
   const hook = pickHook(config, date, slot);
-  const meta = { date, slot, quoteId: quote.id, format, template: theme, hook, caption: buildCaption(quote, config, date, slot) };
+  const prev = await readJson(path("posts", `${name}.json`), null);
+  const schedule = await readJson(path("data/schedule.json"), null);
+  const planned = schedule ? targetTime(schedule, slot, date) : { time: null, explore: false };
+  const meta = {
+    date, slot, quoteId: quote.id, format, template: theme, hook,
+    plannedTime: planned.time, explore: planned.explore,
+    // gate.mjs 가 2번 실패하면 멈추는 데 사용 (테스트 실행은 세지 않음)
+    attempts: process.env.DRY_RUN ? (prev?.attempts ?? 0) : process.env.FORCE ? 1 : (prev?.attempts ?? 0) + 1,
+    caption: buildCaption(quote, config, date, slot),
+  };
 
   if (format === "reel") {
     const r = await renderReel(quote, {
@@ -115,7 +124,10 @@ async function publish() {
   const published = await call(`${api}/${userId}/media_publish`, { creation_id: container.id, access_token: token });
   console.log(`✔ 게시 완료: media id ${published.id}`);
 
-  state.history.push({ date, slot, quoteId: meta.quoteId, format: meta.format, template: meta.template, mediaId: published.id });
+  state.history.push({
+    date, slot, quoteId: meta.quoteId, format: meta.format, template: meta.template,
+    plannedTime: meta.plannedTime, explore: meta.explore, mediaId: published.id,
+  });
   state.nextIndex += 1;
   await writeJson(STATE_FILE, state);
 }

@@ -8,7 +8,7 @@ export const path = (...p) => join(ROOT, ...p);
 
 export async function readJson(file, fallback) {
   if (fallback !== undefined && !existsSync(file)) return fallback;
-  return JSON.parse(await readFile(file, "utf8"));
+  return JSON.parse((await readFile(file, "utf8")).replace(/^﻿/, "")); // 메모장 저장 시 붙는 BOM 무시
 }
 export const writeJson = (file, data) => writeFile(file, JSON.stringify(data, null, 2) + "\n", "utf8");
 
@@ -52,6 +52,28 @@ export function buildCaption(quote, config, date, slot = "morning") {
   const cta = config.ctaLines[n % config.ctaLines.length];
   const tags = pickSome(config.hashtagPool, config.hashtagsPerPost, n).join(" ");
   return `${body}${credit}\n.\n.\n${cta}\n\n${config.handle}\n\n${tags}`;
+}
+
+// ---------- 게시 시각 (data/schedule.json) ----------
+// 지금 시각을 하루 중 몇 분째인지로 (설정한 시간대 기준)
+export function nowMinutes(timezone, at = new Date()) {
+  const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .format(at).split(":").map(Number);
+  return h * 60 + m;
+}
+export const toMinutes = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+
+// 그날 그 시간대에 올릴 목표 시각. 주 2일(dayNumber%7 이 2, 5)은 후보 시각을 번갈아 시험해서
+// 실제 내 계정 데이터로 더 나은 시각을 찾을 수 있게 합니다 (src/tune.mjs 가 매주 비교).
+export function targetTime(schedule, slot, date) {
+  const s = schedule[slot];
+  const d = dayNumber(date);
+  const explore = s.explore ?? [];
+  if (explore.length && (d % 7 === 2 || d % 7 === 5)) {
+    const k = Math.floor(d / 7) * 2 + (d % 7 === 5 ? 1 : 0);
+    return { time: explore[k % explore.length], explore: true };
+  }
+  return { time: s.time, explore: false };
 }
 
 export function pickHook(config, date, slot = "morning") {
