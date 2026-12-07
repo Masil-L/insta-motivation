@@ -8,7 +8,7 @@
 //     기존 시각은 후보 목록으로 들어가 계속 비교됩니다.
 //
 // 환경변수: IG_ACCESS_TOKEN (필수), DRY_RUN=1 (결과만 출력하고 저장 안 함)
-import { path, readJson, writeJson, loadConfig, today, dayNumber, SLOTS } from "./common.mjs";
+import { path, readJson, writeJson, loadConfig, today, dayNumber, SLOTS, toMinutes } from "./common.mjs";
 
 const LOOKBACK_DAYS = 35, SETTLE_DAYS = 2, LIFT = 1.15, MIN_MAIN = 4, MIN_CAND = 3;
 const config = await loadConfig();
@@ -20,7 +20,9 @@ const host = token.startsWith("IG") ? "graph.instagram.com" : "graph.facebook.co
 const api = `https://${host}/${config.graphApiVersion}`;
 const todayN = dayNumber(today(config.timezone));
 
-const recent = state.history.filter((h) => h.mediaId && h.plannedTime && todayN - dayNumber(h.date) >= SETTLE_DAYS && todayN - dayNumber(h.date) <= LOOKBACK_DAYS);
+// 목표 시각보다 45분 넘게 늦게 올라간 게시물은 그 시각의 성과로 볼 수 없어 제외
+const onTime = (h) => !h.postedAt || Math.abs(toMinutes(h.postedAt) - toMinutes(h.plannedTime)) <= 45;
+const recent = state.history.filter((h) => h.mediaId && h.plannedTime && onTime(h) && todayN - dayNumber(h.date) >= SETTLE_DAYS && todayN - dayNumber(h.date) <= LOOKBACK_DAYS);
 console.log(`비교 대상 게시물 ${recent.length}개`);
 
 let metricName = "views";

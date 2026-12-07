@@ -16,7 +16,7 @@
 import { mkdir, writeFile, readdir, rm } from "node:fs/promises";
 import { createScene, drawFrame } from "./scene.mjs";
 import { renderReel, pickTheme } from "./reel.mjs";
-import { path, readJson, writeJson, loadConfig, buildCaption, pickHook, today, dayNumber, SLOTS, slotOffset, targetTime } from "./common.mjs";
+import { path, readJson, writeJson, loadConfig, buildCaption, pickHook, today, dayNumber, SLOTS, slotOffset, targetTime, nowMinutes } from "./common.mjs";
 
 const STATE_FILE = path("data/state.json");
 const KEEP_DAYS = 7; // 저장소가 커지지 않도록 지난 파일은 7일 뒤 삭제
@@ -126,7 +126,7 @@ async function publish() {
 
   state.history.push({
     date, slot, quoteId: meta.quoteId, format: meta.format, template: meta.template,
-    plannedTime: meta.plannedTime, explore: meta.explore, mediaId: published.id,
+    plannedTime: meta.plannedTime, explore: meta.explore, postedAt: hhmm(nowMinutes(config.timezone)), mediaId: published.id,
   });
   state.nextIndex += 1;
   await writeJson(STATE_FILE, state);
@@ -152,6 +152,10 @@ function need(name) {
   const v = process.env[name];
   if (!v) throw new Error(`환경변수 ${name} 가 없습니다. GitHub Secrets 에 등록했는지 확인하세요.`);
   return v;
+}
+
+function hhmm(min) {
+  return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 }
 
 // 함수 선언으로 둬야 위쪽 top-level await 실행 중에도 사용 가능 (const 는 초기화 전 접근 오류)
