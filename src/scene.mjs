@@ -193,25 +193,30 @@ function fitLines(g, text, family, start, min, maxW, maxLines) {
   return { size: min, lines: wrapToWidth(g, text, maxW) };
 }
 
-// 검은 자막 상자 안의 한 줄 (강조 단어는 주황색)
-function subtitle(g, line, cx, cy, size, alpha, highlight, family = "KBold") {
+// 자막 한 줄 (강조 단어는 주황색). 배경이 어둡고 단순해서 상자 없이 그림자만 둡니다.
+// (상위 5개 중 상자 자막은 5위 하나뿐, 비슷한 배경의 3·4위는 상자 없는 자막 → research/상위5개-분석.md)
+function subtitle(g, line, cx, cy, size, alpha, highlight, family = "KBold", shadow = 0.75) {
   g.font = `${size}px ${family}`;
   g.textBaseline = "middle";
   g.textAlign = "left";
   const w = g.measureText(line).width;
-  const padX = size * 0.42, padY = size * 0.26;
-  g.globalAlpha = alpha;
-  g.fillStyle = "rgba(0,0,0,0.82)";
-  g.fillRect(cx - w / 2 - padX, cy - size / 2 - padY, w + padX * 2, size + padY * 2);
   const idx = highlight ? line.indexOf(highlight) : -1;
   const parts = idx < 0 ? [[line, "#fff"]] : [[line.slice(0, idx), "#fff"], [highlight, ORANGE], [line.slice(idx + highlight.length), "#fff"]];
-  let x = cx - w / 2;
-  for (const [txt, c] of parts) {
-    g.fillStyle = c;
-    g.fillText(txt, x, cy + size * 0.04);
-    x += g.measureText(txt).width;
+  g.save();
+  g.globalAlpha = alpha;
+  // 넓게 번지는 그림자 + 바로 아래 짙은 그림자: 밝은 배경(노을)에서도 읽히게
+  for (const [blur, dy, a] of [[size * 0.6, 0, shadow * 0.8], [size * 0.12, size * 0.05, shadow]]) {
+    g.shadowColor = `rgba(0,0,0,${a})`;
+    g.shadowBlur = blur;
+    g.shadowOffsetY = dy;
+    let x = cx - w / 2;
+    for (const [txt, c] of parts) {
+      g.fillStyle = c;
+      g.fillText(txt, x, cy + size * 0.04);
+      x += g.measureText(txt).width;
+    }
   }
-  g.globalAlpha = 1;
+  g.restore();
 }
 
 function hookBand(g, W, text, alpha, top = 230) {
@@ -328,7 +333,7 @@ export function drawFrame({ g, s }, t, still = false) {
 
   // 자막
   const size = s.koSize;
-  const lh = size * 1.95;
+  const lh = size * 1.6; // 상자가 없어져 줄 간격을 좁혀 한 덩어리로 읽히게
   const enH = s.en ? s.en.size * 1.6 * s.en.lines.length + 40 : 0;
   const blockH = lh * (s.koLines.length - 1) + enH;
   const top = H * (H > 1500 ? 0.5 : 0.52) - blockH / 2;
@@ -337,7 +342,7 @@ export function drawFrame({ g, s }, t, still = false) {
     if (k <= 0) return;
     const isLast = i === s.koLines.length - 1;
     const hl = s.quote.highlight && line.includes(s.quote.highlight) && (still || t > s.times.at(-1) + 0.4) ? s.quote.highlight : null;
-    subtitle(g, line, W / 2, top + i * lh + (1 - k) * 24, size, k, hl, s.quote.en ? "KSerif" : "KBold");
+    subtitle(g, line, W / 2, top + i * lh + (1 - k) * 24, size, k, hl, s.quote.en ? "KSerif" : "KBold", s.theme === "dusk" ? 0.95 : 0.75);
     void isLast;
   });
   if (s.en) {
