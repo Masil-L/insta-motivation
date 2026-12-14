@@ -85,6 +85,7 @@ jobs:
           git diff --cached --quiet || (git commit -m "오늘의 글귀 ($SLOT)" && git pull --rebase -q && git push)
 
       - name: 인스타그램에 게시
+        shell: bash # pipefail 포함: tee 를 거쳐도 게시 실패가 실패로 남게
         run: node src/daily.mjs publish 2>&1 | tee publish.log # 실패 알림에 오류 문구를 넣기 위해 저장
         env:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}

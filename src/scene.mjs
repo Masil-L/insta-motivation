@@ -44,7 +44,8 @@ function makeSkyline(rand, W, H) {
   let x = -40;
   while (x < W + 40) {
     const w = 50 + rand() * 120;
-    const h = H * (0.05 + rand() * 0.13) * (rand() < 0.15 ? 1.5 : 1);
+    // 카드뉴스(4:5)는 화면이 짧아 건물이 자막에 닿지 않도록 낮춤
+    const h = H * (0.05 + rand() * 0.13) * (rand() < 0.15 ? 1.5 : 1) * (H > 1500 ? 1 : 0.6);
     const windows = [];
     for (let wy = 14; wy < h - 10; wy += 22)
       for (let wx = 10; wx < w - 10; wx += 18) if (rand() < 0.18) windows.push([wx, wy]);
