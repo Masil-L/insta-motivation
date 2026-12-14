@@ -27,6 +27,7 @@ on:
 
 permissions:
   contents: write
+  issues: write # 게시 실패 시 알림 이슈 (GitHub가 이메일로 알려줌)
 
 jobs:
   gate:
@@ -84,7 +85,7 @@ jobs:
           git diff --cached --quiet || (git commit -m "오늘의 글귀 ($SLOT)" && git pull --rebase -q && git push)
 
       - name: 인스타그램에 게시
-        run: node src/daily.mjs publish
+        run: node src/daily.mjs publish 2>&1 | tee publish.log # 실패 알림에 오류 문구를 넣기 위해 저장
         env:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
@@ -95,3 +96,32 @@ jobs:
         run: |
           git add data/state.json
           git diff --cached --quiet || (git commit -m "게시 기록 갱신 ($SLOT)" && git pull --rebase -q && git push)
+
+      # ---- 알림: 실패하면 이슈 하나를 열고(같은 이슈에 댓글로 누적), 다시 성공하면 닫음 ----
+      - name: 실패 알림 (GitHub 이슈 → 이메일)
+        if: failure() && env.DRY_RUN == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITLE="⚠️ 인스타 자동 게시 실패"
+          ERR=$(grep -E "오류|Error|error" publish.log 2>/dev/null | head -n 3 | sed -E 's/(IGAA|EAA)[A-Za-z0-9_]+/[토큰]/g')
+          HINT=""
+          if echo "$ERR" | grep -q "API access blocked"; then
+            HINT="👉 Meta가 개발자 계정을 잠갔을 때 나는 오류입니다. https://developers.facebook.com/apps 에 들어가 '계정 확인'을 끝까지 완료하세요."
+          elif echo "$ERR" | grep -q "code 190"; then
+            HINT="👉 토큰이 만료되었거나 무효입니다. Meta에서 토큰을 새로 받아 Secret IG_ACCESS_TOKEN 을 교체하세요."
+          fi
+          BODY=$(printf '%s\n\n- 시간대: %s\n- 실행 기록: %s\n\n```\n%s\n```\n\n%s' \
+            "$(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M') 게시에 실패했습니다." "$SLOT" \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "${ERR:-(로그에서 오류 문구를 찾지 못함)}" "$HINT")
+          NUM=$(gh issue list --state open --search "in:title $TITLE" --json number --jq '.[0].number')
+          if [ -n "$NUM" ]; then gh issue comment "$NUM" --body "$BODY"; else gh issue create --title "$TITLE" --body "$BODY"; fi
+
+      - name: 실패 알림 닫기 (다시 성공)
+        if: success() && env.DRY_RUN == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for NUM in $(gh issue list --state open --search "in:title 인스타 자동 게시 실패" --json number --jq '.[].number'); do
+            gh issue close "$NUM" --comment "✅ $(TZ=Asia/Seoul date '+%m-%d %H:%M') $SLOT 게시 성공 — 자동으로 닫습니다."
+          done
