@@ -1,7 +1,7 @@
 // 예약 실행마다 "지금 올릴 차례인가?"를 판단합니다. 외부 패키지 없이 동작.
 //   - data/schedule.json 의 목표 시각이 지났고, 그 시간대 마감 전이며, 오늘 그 시간대에 아직 안 올렸으면 → 그 시간대
 //   - GitHub 예약 실행은 자주 늦거나 빠지므로, 목표 시각을 놓쳐도 마감 전까지 오는 첫 실행에서 '늦게라도' 올립니다.
-//   - 예약 실행이 몇 시간씩 빠지는 일이 잦아서, 목표 시각 75분 전 안에 실행되면 목표 시각까지 기다렸다가 올립니다.
+//   - 예약 실행이 몇 시간씩 빠지는 일이 잦아서, 목표 시각 5시간 전 안에 실행되면 목표 시각까지 기다렸다가 올립니다.
 //     (빠진 실행 때문에 목표 시각 이후 실행이 한참 뒤에야 오는 문제 방지)
 //   - 같은 시간대에 이미 2번 실패했으면 더 시도하지 않음 (실패 메일 폭탄 방지)
 // 결과는 GitHub Actions 출력 slot=morning|evening|(빈 값) 으로 내보냅니다.
@@ -10,7 +10,7 @@ import { path, readJson, loadConfig, today, nowMinutes, toMinutes, targetTime, S
 
 // 시간대별 마감 (한국시간). 아침은 정오 전, 저녁은 자정 전까지 늦게라도 올림
 const DEADLINE = { morning: toMinutes("12:00"), evening: toMinutes("23:59") };
-const LEAD = 75; // 목표 시각 이만큼(분) 전부터 실행되면 기다렸다가 게시 (workflow 의 gate timeout 보다 짧게)
+const LEAD = 300; // 목표 시각 이만큼(분) 전부터 실행되면 기다렸다가 게시. 예약 실행이 시간대마다 1~2번뿐이라 넓게 (workflow 의 gate timeout 보다 짧게)
 const config = await loadConfig();
 const schedule = await readJson(path("data/schedule.json"));
 const state = await readJson(path("data/state.json"), { nextIndex: 0, history: [] });
