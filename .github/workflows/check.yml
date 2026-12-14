@@ -3,6 +3,9 @@ name: 인스타그램 연결 점검
 # Actions 탭에서 수동 실행. 게시하지 않고, 토큰·계정·게시 한도가 정상인지만 확인합니다.
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/insta-auto-post-bug-ycl9v7]
+    paths: [src/check.mjs, .github/workflows/check.yml]
 
 jobs:
   check:
