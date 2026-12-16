@@ -1,5 +1,5 @@
 {
-  "nextIndex": 10,
+  "nextIndex": 11,
   "history": [
     {
       "date": "2026-12-06",
@@ -104,6 +104,17 @@
       "explore": false,
       "postedAt": "22:02",
       "mediaId": "17999368893113586"
+    },
+    {
+      "date": "2026-12-17",
+      "slot": "morning",
+      "quoteId": "p003",
+      "format": "image",
+      "template": "film",
+      "plannedTime": "06:30",
+      "explore": false,
+      "postedAt": "06:31",
+      "mediaId": "18136605256685746"
     }
   ]
 }
