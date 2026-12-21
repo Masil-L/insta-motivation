@@ -1,5 +1,5 @@
 {
-  "nextIndex": 18,
+  "nextIndex": 19,
   "history": [
     {
       "date": "2026-12-06",
@@ -192,6 +192,18 @@
       "explore": false,
       "postedAt": "06:30",
       "mediaId": "18664392874045721"
+    },
+    {
+      "date": "2026-12-22",
+      "slot": "morning",
+      "quoteId": "p005",
+      "format": "carousel",
+      "template": "ember",
+      "plannedTime": "08:30",
+      "explore": true,
+      "postedAt": "08:31",
+      "mediaId": "17921544225558017",
+      "hook": "알기만 하고 안 바뀌는 이유"
     }
   ]
 }
