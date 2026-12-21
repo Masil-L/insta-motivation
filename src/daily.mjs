@@ -49,8 +49,8 @@ async function prepare() {
   await mkdir(path("posts"), { recursive: true });
   await cleanupOldPosts();
 
-  // 아침·저녁 배경이 겹치지 않도록 시간대마다 하루씩 밀어서 고름
-  const theme = pickTheme(quote, dayNumber(date) * 2 + slotOffset(slot));
+  // 배경: 글귀 내용·계절에 맞는 후보 중에서 고르고, 바로 전 게시물과 같은 배경은 피함
+  const theme = pickTheme(quote, dayNumber(date) * 2 + slotOffset(slot), { prev: state.history.at(-1)?.template, date });
   const hook = pickHook(config, date, slot, quote);
   const prev = await readJson(path("posts", `${name}.json`), null);
   const schedule = await readJson(path("data/schedule.json"), null);
@@ -61,6 +61,9 @@ async function prepare() {
     // gate.mjs 가 2번 실패하면 멈추는 데 사용 (테스트 실행은 세지 않음)
     attempts: process.env.DRY_RUN ? (prev?.attempts ?? 0) : process.env.FORCE ? 1 : (prev?.attempts ?? 0) + 1,
     caption: buildCaption(quote, config, date, slot),
+    // 체험용 릴스: 팔로워가 아닌 사람에게 먼저 보여주고, 반응이 좋으면 인스타가 자동으로 공개 (격일)
+    // 일반 릴스와 성과를 비교하려고 하루씩 번갈아 씁니다 (src/report.mjs 가 비교).
+    trial: format === "reel" && isTrialDay(config, date),
   };
 
   if (format === "reel") {
@@ -135,12 +138,26 @@ async function publish() {
     }
     params = { media_type: "CAROUSEL", children: children.join(","), caption: meta.caption, access_token: token };
   } else if (isReel) {
-    params = { media_type: "REELS", video_url: videoUrl, cover_url: imageUrl, share_to_feed: "true", caption: meta.caption, access_token: token };
+    params = { media_type: "REELS", video_url: videoUrl, cover_url: imageUrl, caption: meta.caption, access_token: token };
+    if (meta.trial) params.trial_params = JSON.stringify({ graduation_strategy: "SS_PERFORMANCE" });
+    else params.share_to_feed = "true";
   } else {
     params = { image_url: imageUrl, caption: meta.caption, access_token: token };
   }
-  const container = await call(`${api}/${userId}/media`, params);
-  console.log(`컨테이너 생성: ${container.id}`);
+  let trial = Boolean(params.trial_params);
+  let container;
+  try {
+    container = await call(`${api}/${userId}/media`, params);
+  } catch (e) {
+    if (!trial) throw e;
+    // 계정이 체험용 릴스를 쓸 수 없으면 일반 릴스로 올림 (게시가 빠지지 않게)
+    console.warn(`체험용 릴스 거절 → 일반 릴스로 게시: ${e.message}`);
+    delete params.trial_params;
+    params.share_to_feed = "true";
+    trial = false;
+    container = await call(`${api}/${userId}/media`, params);
+  }
+  console.log(`컨테이너 생성: ${container.id}${trial ? " (체험용 릴스)" : ""}`);
 
   // 2) 처리 대기
   await waitFinished(container.id, isReel);
@@ -152,6 +169,7 @@ async function publish() {
   state.history.push({
     date, slot, quoteId: meta.quoteId, format: meta.format, template: meta.template,
     plannedTime: meta.plannedTime, explore: meta.explore, postedAt: hhmm(nowMinutes(config.timezone)), mediaId: published.id,
+    hook: meta.hook, ...(meta.duration ? { duration: meta.duration } : {}), ...(isReel ? { trial } : {}),
   });
   state.nextIndex += 1;
   await writeJson(STATE_FILE, state);
@@ -171,6 +189,12 @@ function defaultBaseUrl() {
   const branch = process.env.GITHUB_REF_NAME || "main";
   if (!repo) throw new Error("IMAGE_BASE_URL 또는 GITHUB_REPOSITORY 가 필요합니다.");
   return `https://raw.githubusercontent.com/${repo}/${branch}`;
+}
+
+function isTrialDay(config, date) {
+  const t = config.trialReels;
+  if (!t?.enabled) return false;
+  return dayNumber(date) % (t.every ?? 2) === 0;
 }
 
 function need(name) {

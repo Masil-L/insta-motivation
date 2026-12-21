@@ -34,9 +34,35 @@ export async function renderCarousel(quote, { base, theme, hook, handle, seed })
   return Array.from({ length: CAROUSEL_SLIDES }, (_, i) => slideFile(base, i));
 }
 
-export function pickTheme(quote, dayNumber) {
-  if (quote.en) return "film"; // 고전 명언은 흑백 필름 톤
-  return THEMES[dayNumber % THEMES.length];
+// 배경 고르기: ① 글귀에 직접 적은 theme ② 글귀 내용(낱말)에 어울리는 배경 후보 ③ 계절(겨울엔 비 → 눈)
+// 후보 중에서 날짜로 돌아가며 고르고, 바로 전 게시물과 같은 배경은 피합니다.
+const MOODS = [
+  { words: ["오르막", "정상", "한계", "천 리", "끝까지", "위대한", "시련", "가로막"], themes: ["mountain", "road"] },
+  { words: ["길", "걸음", "속도", "느려", "뒤로", "계절", "시작", "멈추지"], themes: ["road", "dawn", "mountain"] },
+  { words: ["땀", "노력", "반복", "습관", "실천", "행동", "핑계", "변명", "다짐", "증명", "의지", "1%", "불편", "견뎌"], themes: ["ember", "film"] },
+  { words: ["물방울", "쌓", "꾸준", "조용히", "매일", "쉬어", "쉬", "천천히"], themes: ["ocean", "rain"] },
+  { words: ["불안", "두려", "잠", "지치", "아무도", "인정", "믿어", "의심", "포기", "이유가"], themes: ["stars", "rain", "ocean"] },
+  { words: ["아침", "오늘", "내일", "미루", "하루", "지금", "기회", "운이"], themes: ["dawn", "dusk", "film"] },
+];
+const DEFAULT_THEMES = ["dusk", "stars", "film", "ocean"];
+
+export function themeCandidates(quote, date) {
+  if (quote.theme && THEMES.includes(quote.theme)) return [quote.theme];
+  const text = quote.text;
+  let list = MOODS.find((m) => m.words.some((w) => text.includes(w)))?.themes ?? DEFAULT_THEMES;
+  if (quote.en) list = ["film", ...list.filter((t) => t !== "film")]; // 고전 명언은 흑백 필름도 후보로
+  const month = date ? Number(date.slice(5, 7)) : 0;
+  if ([12, 1, 2].includes(month)) list = list.map((t) => (t === "rain" ? "snow" : t)); // 겨울엔 눈
+  return list;
+}
+
+export function pickTheme(quote, n, { prev, date } = {}) {
+  const list = themeCandidates(quote, date);
+  for (let i = 0; i < list.length; i++) {
+    const t = list[(n + i) % list.length];
+    if (t !== prev || list.length === 1) return t;
+  }
+  return list[0];
 }
 
 export async function renderReel(quote, { out, cover, theme, hook, handle, seed }) {

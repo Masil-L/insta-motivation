@@ -15,13 +15,15 @@ const state = await readJson(path("data/state.json"), { nextIndex: 0 });
 await mkdir(path("previews"), { recursive: true });
 
 const start = dayNumber(today(config.timezone)) + 1;
+let prev = state.history?.at(-1)?.template;
 for (let i = 0; i < count; i++) {
   const q = quotes[(state.nextIndex + i) % quotes.length];
   const day = start + Math.floor(i / 2);
   const slot = SLOTS[i % 2];
   const format = config.slots?.[slot]?.format ?? (slot === "evening" ? "reel" : "image");
   const date = new Date(day * 86400000).toISOString().slice(0, 10);
-  const theme = pickTheme(q, day * 2 + slotOffset(slot));
+  const theme = pickTheme(q, day * 2 + slotOffset(slot), { prev, date });
+  prev = theme;
   const hook = pickHook(config, date, slot, q);
   const name = path("previews", `${date}-${slot}-${q.id}-${theme}`);
   const seed = `${date}-${slot}`;

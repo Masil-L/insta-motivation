@@ -5,6 +5,11 @@ name: 매일 동기부여 글귀 게시
 # GitHub 예약 실행은 붐비는 정각(:00)에 특히 잘 빠지므로 7·22·37·52분에 둡니다.
 # 실제로는 몇 시간씩 통째로 빠지기도 해서, 목표 5시간 전 안에 실행되면 목표 시각까지 기다렸다가 올리고,
 # 그래도 놓치면 목표 시각이 지난 뒤 마감(아침 12시, 저녁 자정) 전 첫 실행에서 올립니다.
+#
+# 이어달리기(relay): 실제 기록상 GitHub 예약 실행은 하루 4~5번만, 몇 시간씩 늦게 왔습니다 (12/17 저녁 누락).
+# 그래서 '다음 게시 5시간 전'까지 잠들었다가 이 워크플로를 스스로 다시 실행하는 대기 작업을 늘 하나 둡니다.
+# 예약 실행이 빠져도 이어달리기가 제시간에 게시합니다. 대기 작업은 항상 하나만 남습니다 (concurrency).
+# 공개 저장소의 GitHub Actions 는 무료라 비용이 들지 않습니다. 끄려면 저장소 Variable RELAY 를 0 으로.
 on:
   schedule:
     # UTC 기준 (한국시간 −9시간)
@@ -14,7 +19,7 @@ on:
   workflow_dispatch: # Actions 탭에서 수동 실행 가능 (시각과 상관없이 바로 실행)
     inputs:
       slot:
-        description: "morning = 아침 카드뉴스 / evening = 저녁 릴스"
+        description: "morning = 아침 묶음 게시물 / evening = 저녁 릴스"
         type: choice
         options: [morning, evening]
         default: morning
@@ -24,10 +29,14 @@ on:
       force:
         description: "그 시간대에 이미 올렸어도 한 번 더 올리기 (1 = 추가 게시)"
         default: ""
+      relay:
+        description: "(자동 이어달리기용, 비워 두세요)"
+        default: ""
 
 permissions:
   contents: write
   issues: write # 게시 실패 시 알림 이슈 (GitHub가 이메일로 알려줌)
+  actions: write # 이어달리기: 이 워크플로를 다시 실행
 
 jobs:
   gate:
@@ -35,6 +44,7 @@ jobs:
     timeout-minutes: 330 # 목표 시각 전 실행이면 목표 시각까지 기다림 (gate.mjs LEAD=300분, 최대 6시간)
     outputs:
       slot: ${{ steps.gate.outputs.slot }}
+      relay_wait: ${{ steps.gate.outputs.relay_wait }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,7 +53,25 @@ jobs:
         id: gate
         run: node src/gate.mjs
         env:
-          SLOT: ${{ inputs.slot }}
+          # 이어달리기 실행은 시간대를 지정하지 않음 (slot 기본값 morning 이 들어가지 않게)
+          SLOT: ${{ inputs.relay != '1' && inputs.slot || '' }}
+          RELAY: ${{ vars.RELAY }}
+
+  relay:
+    needs: gate
+    if: needs.gate.outputs.relay_wait != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    concurrency:
+      group: relay # 대기 작업은 하나만: 새 대기가 생기면 이전 대기는 취소
+      cancel-in-progress: true
+    steps:
+      - name: 다음 게시 창 직전까지 대기
+        run: sleep $(( ${{ needs.gate.outputs.relay_wait }} * 60 ))
+      - name: 이어서 다시 실행
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run daily-post.yml -R "$GITHUB_REPOSITORY" --ref main -f relay=1
 
   post:
     needs: gate
@@ -117,6 +145,12 @@ jobs:
             "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "${ERR:-(로그에서 오류 문구를 찾지 못함)}" "$HINT")
           NUM=$(gh issue list --state open --search "in:title $TITLE" --json number --jq '.[0].number')
           if [ -n "$NUM" ]; then gh issue comment "$NUM" --body "$BODY"; else gh issue create --title "$TITLE" --body "$BODY"; fi
+
+      - name: 다음 게시를 위한 이어달리기 시작
+        if: success() && env.DRY_RUN == '' && vars.RELAY != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run daily-post.yml -R "$GITHUB_REPOSITORY" --ref main -f relay=1
 
       - name: 실패 알림 닫기 (다시 성공)
         if: success() && env.DRY_RUN == ''

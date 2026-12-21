@@ -19,13 +19,24 @@
   GitHub 예약 실행은 바쁠 때 몇 시간씩 늦거나 빠지기도 해서, 목표 시각을 놓쳐도
   **아침은 정오 전, 저녁은 자정 전**까지 오는 첫 실행에서 늦게라도 올립니다.
   45분 넘게 늦게 올라간 게시물은 시각 자동 조정 비교에서 빠집니다.
+- **이어달리기**: 실제로 GitHub 예약 실행은 하루 4~5번만, 몇 시간씩 늦게 와서 게시가 빠지거나 늦었습니다.
+  그래서 다음 게시 창이 열릴 때까지 잠들었다가 워크플로를 스스로 다시 실행하는 대기 작업을 늘 하나 둡니다.
+  (공개 저장소라 무료. 끄려면 Settings → Variables 에 `RELAY` = `0`)
 - 직접 바꾸려면 `data/schedule.json` 의 `time` 을 고치면 됩니다 (아침 05:00~11:00, 저녁 17:00~23:00 사이).
 
 - **글귀**: 직접 쓴 창작 글귀 50개 + 저작권이 끝난 고전 명언 16개 (`data/quotes.json`)
 - **디자인**: 인기 상위 5개 릴스 분석(`research/상위5개-분석.md`)을 바탕으로 설계
   - 상단 검은 띠 **후킹 문구**: 글귀마다 내용에 맞춘 문구(`data/quotes.json` 의 `hook`). 없으면 `config.json` 의 `hooks` 를 돌려 씀
   - **첫 프레임부터** 큰 글씨(88px)로 글귀 전체가 보임. 0.9초에 핵심 단어가 주황색으로 켜지고 끝에서 다시 꺼져, 끝 화면 = 첫 화면 (자연스러운 반복 재생)
-  - 움직이는 배경 3종(모두 코드로 그림): `film` 흑백 필름 / `dusk` 노을 도시 / `rain` 밤비
+  - 움직이는 배경 9종 + 겨울 눈(모두 코드로 그림): `film` 흑백 필름 / `dusk` 노을 도시 / `rain` 밤비 / `dawn` 새벽 해돋이 /
+    `mountain` 달밤의 산 능선 / `ocean` 밤바다와 달빛 / `stars` 은하수·별똥별 / `ember` 날아오르는 불씨 / `road` 지평선까지 이어진 길 / `snow` 눈 (12~2월엔 비 대신)
+  - **배경 고르기**: 글귀 내용의 낱말로 어울리는 후보를 고르고(예: 오르막·정상 → 산·길, 땀·실천 → 불씨, 불안·두려움 → 별·밤비),
+    날짜마다 돌아가며 쓰되 **바로 전 게시물과 같은 배경은 피합니다**. 같은 배경도 날마다 색 조합이 달라요.
+    특정 글귀의 배경을 정하려면 `data/quotes.json` 에 `"theme": "ocean"` 처럼 적으면 됩니다. (낱말 규칙: `src/reel.mjs` 의 `MOODS`)
+- **체험용 릴스**: 이틀에 한 번 저녁 릴스를 체험용 릴스로 올립니다. 팔로워가 아닌 사람에게 먼저 보여주고 반응이 좋으면 인스타가 자동 공개해요.
+  계정이 지원하지 않으면 일반 릴스로 올립니다. 끄려면 `config.json` 의 `trialReels.enabled` 를 `false` 로.
+- **성과 리포트**: 매일 낮 `게시물 성과 리포트` 워크플로가 게시물별 조회수·도달·저장·공유·평균 시청 시간을 모아
+  `research/성과-리포트.md` 에 형식·배경·체험용 여부·길이·게시 시각별로 비교합니다.
   - 하단 계정 로고, 직접 만든(코드로 합성한) 배경 음악 → 저작권 문제 없음
   - 아침 묶음 게시물: ① 후킹 문구 표지 → ② 글귀 → ③ 저장·공유·팔로우 유도
 - **캡션**: 본문 → 댓글을 부르는 질문 → 저장/공유 유도 한 줄 → 검색 키워드 문장 → 계정명 → 해시태그 4개 (`config.json` 의 `questionLines`, `ctaLines`, `keywordLines`)
@@ -90,7 +101,9 @@ GitHub → Settings → Developer settings → **Fine-grained tokens** 에서 �
 |---|---|
 | 게시 시간 변경 | `data/schedule.json` 의 `time` (한국시간). 자동 조정을 끄려면 `explore` 를 `[]` 로 |
 | 글귀 추가 | `data/quotes.json` 맨 아래에 같은 형식으로 추가 (`id`는 겹치지 않게) |
-| 해시태그·문구 변경 | `config.json` 의 `hashtagPool`, `ctaLines` |
+| 해시태그·문구 변경 | `config.json` 의 `hashtagPool`, `questionLines`, `ctaLines`, `keywordLines` |
+| 배경 지정 | `data/quotes.json` 의 글귀에 `"theme"` (`film` `dusk` `rain` `dawn` `mountain` `ocean` `stars` `ember` `road` `snow`) |
+| 성과 보기 | `research/성과-리포트.md` (매일 자동 갱신) |
 | 후킹 문구 변경 | 글귀별: `data/quotes.json` 의 `hook` / 기본: `config.json` 의 `hooks` |
 | 디자인 미리보기 | 내 컴퓨터에서 `npm install` 후 `npm run preview` → `previews/` 폴더에 묶음 게시물 3장·릴스 커버 |
 | 영상 미리보기 | `npm run preview -- 4 video` → 릴스는 영상까지 (ffmpeg 는 자동 설치됨) |
@@ -114,7 +127,7 @@ GitHub → Settings → Developer settings → **Fine-grained tokens** 에서 �
 - **"파일이 5분 안에 공개되지 않았습니다"**: 저장소가 Private이면 생깁니다. Public으로 바꾸거나,
   GitHub Pages를 켜고 Variable `IMAGE_BASE_URL` 에 `https://<아이디>.github.io/<저장소>` 를 넣으세요.
 - **"인스타그램 API 오류 … (code 190)"**: 토큰 만료입니다. 2단계에서 새로 받아 Secret을 바꾸세요.
-- **게시가 몇십 분 늦음**: GitHub 예약 실행은 사용량이 많을 때 늦어질 수 있습니다. 정상입니다.
+- **게시가 몇십 분 늦음**: 이어달리기가 켜져 있으면 대부분 제시간에 올라갑니다. Actions 탭에서 `relay` 작업이 하나 대기 중인지 확인하세요.
 
 ## 게시가 안 될 때 점검
 Actions 탭 → `인스타그램 연결 점검` → Run workflow. 게시하지 않고 토큰·계정·게시 한도를 차례로 확인해

@@ -51,5 +51,10 @@
     "#글귀"
   ],
   "hashtagsPerPost": 4,
+  "trialReels": {
+    "enabled": true,
+    "every": 2,
+    "note": "every일마다 하루 저녁 릴스를 체험용 릴스로 올립니다. 끄려면 enabled 를 false 로"
+  },
   "graphApiVersion": "v23.0"
 }

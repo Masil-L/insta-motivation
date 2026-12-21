@@ -4,7 +4,7 @@
 import { createCanvas } from "@napi-rs/canvas";
 import { loadFonts } from "./render.mjs";
 
-export const THEMES = ["film", "dusk", "rain"];
+export const THEMES = ["film", "dusk", "rain", "dawn", "mountain", "ocean", "stars", "ember", "road", "snow"];
 const ORANGE = "#FF7A1A";
 const HAS_HANJA = /[一-鿿]/;
 
@@ -72,6 +72,39 @@ function makeRain(rand, W, H) {
 function makeDust(rand, W, H) {
   return Array.from({ length: 60 }, () => ({
     x: rand() * W, y: rand() * H, r: 1 + rand() * 2.5, vx: (rand() - 0.5) * 14, vy: -6 - rand() * 18, a: 0.15 + rand() * 0.4,
+  }));
+}
+
+function makeStars(rand, W, H) {
+  return Array.from({ length: 230 }, () => ({
+    x: rand() * W, y: rand() * H * 0.9, r: 0.6 + rand() * 1.9, a: 0.3 + rand() * 0.7, tw: 0.6 + rand() * 2.4, ph: rand() * 6.28,
+  }));
+}
+
+// 겹겹의 산 능선 (뒤 → 앞). 사인파 몇 개를 섞어 자연스러운 봉우리 모양
+function makeRidges(rand, W, H) {
+  return [0, 1, 2].map((i) => {
+    const f = [0.004 + rand() * 0.003, 0.011 + rand() * 0.006, 0.03 + rand() * 0.02];
+    const p = [rand() * 6.28, rand() * 6.28, rand() * 6.28];
+    const base = H * (0.66 + i * 0.08), amp = H * (0.13 - i * 0.03);
+    const pts = [];
+    for (let x = -200; x <= W + 200; x += 16) {
+      const v = Math.sin(x * f[0] + p[0]) * 0.6 + Math.sin(x * f[1] + p[1]) * 0.3 + Math.sin(x * f[2] + p[2]) * 0.1;
+      pts.push([x, base - amp * (0.5 + 0.5 * v)]);
+    }
+    return pts;
+  });
+}
+
+function makeEmbers(rand, W, H) {
+  return Array.from({ length: 130 }, () => ({
+    x: rand() * W, y: rand() * H, v: 50 + rand() * 140, r: 1.5 + rand() * 3.5, a: 0.35 + rand() * 0.6, sway: 0.5 + rand() * 1.5, ph: rand() * 6.28,
+  }));
+}
+
+function makeSnow(rand, W, H) {
+  return Array.from({ length: 190 }, () => ({
+    x: rand() * W, y: rand() * H, r: 1.5 + rand() * 3.5, v: 40 + rand() * 110, sway: 8 + rand() * 30, ph: rand() * 6.28, a: 0.4 + rand() * 0.5,
   }));
 }
 
@@ -167,7 +200,215 @@ function bgRain(g, W, H, t, s) {
   }
 }
 
-const BACKGROUNDS = { film: bgFilm, dusk: bgDusk, rain: bgRain };
+// ---------- 추가 배경 (모두 코드로 그림, 장면마다 색 조합이 조금씩 다름) ----------
+function skyGradient(g, H, stops) {
+  const sky = g.createLinearGradient(0, 0, 0, H);
+  stops.forEach(([p, c]) => sky.addColorStop(p, c));
+  return sky;
+}
+
+function glow(g, x, y, r, rgb, a) {
+  const grd = g.createRadialGradient(x, y, 0, x, y, r);
+  grd.addColorStop(0, `rgba(${rgb},${a})`);
+  grd.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = grd;
+  g.fillRect(x - r, y - r, r * 2, r * 2);
+}
+
+function ridge(g, pts, H, color, shift = 0) {
+  g.fillStyle = color;
+  g.beginPath();
+  g.moveTo(pts[0][0] + shift, H);
+  for (const [x, y] of pts) g.lineTo(x + shift, y);
+  g.lineTo(pts.at(-1)[0] + shift, H);
+  g.closePath();
+  g.fill();
+}
+
+function twinkle(g, stars, t, alpha = 1, maxY = Infinity) {
+  for (const st of stars) {
+    if (st.y > maxY) continue;
+    const a = st.a * alpha * (0.55 + 0.45 * Math.sin(t * st.tw + st.ph));
+    g.fillStyle = `rgba(255,255,255,${a})`;
+    g.beginPath(); g.arc(st.x, st.y, st.r, 0, Math.PI * 2); g.fill();
+  }
+}
+
+// 새벽: 밤하늘이 분홍·금빛으로 밝아지고 해가 천천히 떠오름 → 시작, 오늘, 결심
+const DAWN = [
+  ["#0d1b3d", "#3b2a63", "#c2577a", "#f6a96b", "#ffd89a", "255,220,160"],
+  ["#081a2e", "#21466b", "#5f8fb0", "#f2c38b", "#ffe7b8", "255,236,190"],
+  ["#1a1030", "#4a2a5e", "#e0728a", "#ffb37a", "#ffe0a0", "255,210,150"],
+];
+function bgDawn(g, W, H, t, s) {
+  const c = DAWN[s.pal % DAWN.length];
+  g.fillStyle = skyGradient(g, H, [[0, c[0]], [0.3, c[1]], [0.55, c[2]], [0.7, c[3]], [0.8, c[4]], [1, c[3]]]);
+  g.fillRect(0, 0, W, H);
+  twinkle(g, s.stars, t, 0.5, H * 0.3);
+  glow(g, W * 0.5, H * 0.74 - t * 3, H * 0.32, c[5], 0.85);
+  glow(g, W * 0.5, H * 0.74 - t * 3, 60, "255,255,240", 0.95);
+  ridge(g, s.ridges[1], H, "rgba(40,22,48,0.85)", -t * 4);
+  ridge(g, s.ridges[2], H, "#140a18", -t * 7);
+  // 낮게 깔린 안개
+  g.fillStyle = `rgba(255,230,220,${0.06 + 0.03 * Math.sin(t * 0.7)})`;
+  g.fillRect(0, H * 0.78, W, H * 0.06);
+}
+
+// 산: 별이 뜬 밤, 겹겹의 능선과 달 → 오르막, 정상, 한계, 먼 길
+function bgMountain(g, W, H, t, s) {
+  const teal = s.pal % 2 === 1;
+  g.fillStyle = skyGradient(g, H, teal
+    ? [[0, "#020a10"], [0.5, "#0b2630"], [0.75, "#1d4048"], [1, "#0a1418"]]
+    : [[0, "#030614"], [0.5, "#0c1a33"], [0.75, "#24345a"], [1, "#0b1020"]]);
+  g.fillRect(0, 0, W, H);
+  twinkle(g, s.stars, t, 1, H * 0.6);
+  // 달은 상단 후킹 띠에 가리지 않게 그 아래에
+  glow(g, W * 0.78, H * 0.34, 200, "200,215,255", 0.4);
+  g.fillStyle = "rgba(235,240,255,0.95)";
+  g.beginPath(); g.arc(W * 0.78, H * 0.34, 34, 0, Math.PI * 2); g.fill();
+  // 먼 능선일수록 밝게 (공기 원근)
+  const cols = teal ? ["#2f5a60", "#173a40", "#061416"] : ["#34476e", "#1c2a4a", "#080d1a"];
+  s.ridges.forEach((pts, i) => ridge(g, pts, H, cols[i], -t * (2 + i * 4)));
+  g.fillStyle = `rgba(200,210,235,${0.05 + 0.03 * Math.sin(t * 0.9)})`;
+  g.fillRect(0, H * 0.7, W, H * 0.05);
+}
+
+// 바다: 밤바다의 잔물결과 달빛 기둥 → 꾸준함, 쌓임, 쉼
+function bgOcean(g, W, H, t, s) {
+  const teal = s.pal % 2 === 1;
+  const hz = H * 0.56;
+  g.fillStyle = skyGradient(g, H, teal
+    ? [[0, "#02090c"], [0.45, "#0b2a33"], [0.56, "#2a5560"], [0.57, "#07222a"], [1, "#010608"]]
+    : [[0, "#020814"], [0.45, "#0b2440"], [0.56, "#2c4870"], [0.57, "#081a30"], [1, "#010509"]]);
+  g.fillRect(0, 0, W, H);
+  twinkle(g, s.stars, t, 0.7, hz - 40);
+  glow(g, W * 0.72, H * 0.33, 190, "210,225,255", 0.45);
+  g.fillStyle = "rgba(240,244,255,0.95)";
+  g.beginPath(); g.arc(W * 0.72, H * 0.33, 38, 0, Math.PI * 2); g.fill();
+  // 잔물결 (멀수록 촘촘하고 느림)
+  g.lineWidth = 2;
+  for (let k = 1; k <= 26; k++) {
+    const z = k / 26, y = hz + (H - hz) * z * z;
+    g.strokeStyle = `rgba(150,185,230,${0.05 + 0.12 * z})`;
+    g.beginPath();
+    for (let x = 0; x <= W; x += 24) {
+      const yy = y + Math.sin(x * (0.02 / (0.3 + z)) + t * (0.8 + k * 0.05) + k) * (2 + 8 * z);
+      if (x === 0) g.moveTo(x, yy); else g.lineTo(x, yy);
+    }
+    g.stroke();
+  }
+  // 달빛 기둥: 흔들리는 짧은 가로 선들
+  for (let i = 0; i < 46; i++) {
+    const z = i / 46, y = hz + 6 + (H - hz) * 0.9 * z;
+    const w = 20 + 140 * z * (0.6 + 0.4 * Math.sin(t * 2.3 + i * 1.7));
+    const x = W * 0.72 + Math.sin(t * 1.1 + i) * 14 * z;
+    g.fillStyle = `rgba(230,238,255,${0.35 * (1 - z * 0.6)})`;
+    g.fillRect(x - w / 2, y, w, 2 + z * 3);
+  }
+}
+
+// 별: 은하수와 반짝이는 별, 가끔 별똥별 → 믿음, 불안, 밤, 꿈
+function bgStars(g, W, H, t, s) {
+  g.fillStyle = skyGradient(g, H, [[0, "#02030a"], [0.5, "#0a0f24"], [1, s.pal % 2 ? "#1d0f2e" : "#0d1a2e"]]);
+  g.fillRect(0, 0, W, H);
+  g.save();
+  g.translate(W * 0.5, H * 0.45);
+  g.rotate(-0.6);
+  const band = g.createLinearGradient(0, -260, 0, 260);
+  band.addColorStop(0, "rgba(150,140,255,0)");
+  band.addColorStop(0.5, `rgba(${s.pal % 2 ? "210,150,255" : "150,190,255"},0.16)`);
+  band.addColorStop(1, "rgba(150,140,255,0)");
+  g.fillStyle = band;
+  g.fillRect(-H, -260, H * 2, 520);
+  g.restore();
+  twinkle(g, s.stars, t, 1);
+  // 별똥별 (4.5초마다 0.8초)
+  const k = (t % 4.5) / 0.8;
+  if (k < 1) {
+    const x0 = W * 0.2 + (s.pal % 3) * 120, y0 = H * 0.12;
+    const x = x0 + k * 420, y = y0 + k * 220;
+    const tail = g.createLinearGradient(x - 160, y - 84, x, y);
+    tail.addColorStop(0, "rgba(255,255,255,0)");
+    tail.addColorStop(1, `rgba(255,255,255,${0.9 * (1 - k)})`);
+    g.strokeStyle = tail;
+    g.lineWidth = 3;
+    g.beginPath(); g.moveTo(x - 160, y - 84); g.lineTo(x, y); g.stroke();
+  }
+}
+
+// 불씨: 어둠 속에서 위로 날아오르는 불티 → 땀, 노력, 실천, 열정
+function bgEmber(g, W, H, t, s) {
+  g.fillStyle = skyGradient(g, H, [[0, "#050304"], [0.6, "#140806"], [1, "#2a0d05"]]);
+  g.fillRect(0, 0, W, H);
+  const flick = 0.55 + 0.08 * Math.sin(t * 9) + 0.05 * Math.sin(t * 3.7);
+  glow(g, W * 0.5, H * 1.05, H * 0.6, "255,110,30", flick);
+  g.globalCompositeOperation = "lighter";
+  for (const e of s.embers) {
+    const y = H + 20 - ((e.y + e.v * t) % (H + 40));
+    const x = e.x + Math.sin(t * e.sway + e.ph) * 24;
+    const fade = Math.min(1, y / (H * 0.5));
+    glow(g, x, y, e.r * 4, "255,150,50", e.a * fade * 0.6);
+    g.fillStyle = `rgba(255,220,150,${e.a * fade})`;
+    g.beginPath(); g.arc(x, y, e.r * 0.7, 0, Math.PI * 2); g.fill();
+  }
+  g.globalCompositeOperation = "source-over";
+}
+
+// 길: 지평선까지 이어진 도로, 다가오는 차선 → 걸음, 속도, 끝까지, 시작
+const ROAD = [
+  ["#1b1036", "#6b1f3a", "#e0662f", "255,170,90"],
+  ["#0a1630", "#2d4b7a", "#d98b5f", "255,190,140"],
+  ["#120a20", "#3d1d4f", "#b8486a", "255,140,150"],
+];
+function bgRoad(g, W, H, t, s) {
+  const c = ROAD[s.pal % ROAD.length];
+  const hz = H * 0.6;
+  g.fillStyle = skyGradient(g, H, [[0, c[0]], [0.4, c[1]], [0.6, c[2]], [0.61, "#0b0709"], [1, "#050304"]]);
+  g.fillRect(0, 0, W, H);
+  twinkle(g, s.stars, t, 0.6, H * 0.3);
+  glow(g, W * 0.5, hz, H * 0.25, c[3], 0.7);
+  ridge(g, s.ridges[2].map(([x, y]) => [x, hz - (H * 0.9 - y) * 0.25]), H, "#0b0709", 0);
+  // 도로
+  g.fillStyle = "#141014";
+  g.beginPath(); g.moveTo(W * 0.5 - 6, hz); g.lineTo(W * 0.5 + 6, hz); g.lineTo(W * 1.05, H); g.lineTo(-W * 0.05, H); g.closePath(); g.fill();
+  g.strokeStyle = "rgba(255,230,200,0.35)";
+  g.lineWidth = 3;
+  g.beginPath(); g.moveTo(W * 0.5 - 6, hz); g.lineTo(-W * 0.02, H); g.moveTo(W * 0.5 + 6, hz); g.lineTo(W * 1.02, H); g.stroke();
+  // 다가오는 가운데 차선
+  for (let i = 0; i < 9; i++) {
+    const z = ((i / 9 + t * 0.12) % 1);
+    const z2 = Math.min(1, z + 0.045);
+    const y1 = hz + (H - hz) * z * z, y2 = hz + (H - hz) * z2 * z2;
+    const w1 = 2 + 22 * z * z, w2 = 2 + 22 * z2 * z2;
+    g.fillStyle = `rgba(255,210,120,${0.25 + 0.6 * z})`;
+    g.beginPath(); g.moveTo(W / 2 - w1 / 2, y1); g.lineTo(W / 2 + w1 / 2, y1); g.lineTo(W / 2 + w2 / 2, y2); g.lineTo(W / 2 - w2 / 2, y2); g.closePath(); g.fill();
+  }
+}
+
+// 눈: 겨울(12~2월)에는 비 대신 눈이 내림 → 계절에 따라 바뀌는 배경
+function bgSnow(g, W, H, t, s) {
+  g.fillStyle = skyGradient(g, H, [[0, "#070d1c"], [0.6, "#16233b"], [1, "#2a3550"]]);
+  g.fillRect(0, 0, W, H);
+  for (const b of s.bokeh) {
+    const x = (b.x + b.speed * t + W) % W;
+    glow(g, x, b.y, b.r, b.hue, b.a * 0.7);
+  }
+  for (const f of s.snow) {
+    const y = (f.y + f.v * t) % (H + 20) - 10;
+    const x = f.x + Math.sin(t * 0.8 + f.ph) * f.sway;
+    g.fillStyle = `rgba(255,255,255,${f.a})`;
+    g.beginPath(); g.arc(x, y, f.r, 0, Math.PI * 2); g.fill();
+  }
+  const ground = g.createLinearGradient(0, H * 0.88, 0, H);
+  ground.addColorStop(0, "rgba(220,230,255,0)");
+  ground.addColorStop(1, "rgba(220,230,255,0.18)");
+  g.fillStyle = ground;
+  g.fillRect(0, H * 0.88, W, H * 0.12);
+}
+
+const BACKGROUNDS = { film: bgFilm, dusk: bgDusk, rain: bgRain, dawn: bgDawn, mountain: bgMountain, ocean: bgOcean, stars: bgStars, ember: bgEmber, road: bgRoad, snow: bgSnow };
+// 밝은 배경은 글자 그림자를 진하게
+const BRIGHT = new Set(["dusk", "dawn", "road"]);
 
 // ---------- 글자 요소 ----------
 function wrapToWidth(g, text, maxW) {
@@ -246,7 +487,10 @@ function subtitle(g, line, cx, cy, size, alpha, highlight, family = "KBold", sha
 }
 
 function hookBand(g, W, text, alpha, top = 230) {
-  const { size, lines } = fitLines(g, text, "KBold", 76, 44, W - 140, 2);
+  // 한 줄로 들어가면 한 줄이 가장 잘 읽힘 (58px까지 줄여 보고, 안 되면 두 줄)
+  let fit = fitLines(g, text, "KBold", 76, 58, W - 120, 1);
+  if (fit.lines.length > 1) fit = fitLines(g, text, "KBold", 72, 44, W - 140, 2);
+  const { size, lines } = fit;
   const lh = size * 1.25;
   const h = lh * lines.length + 60;
   g.globalAlpha = alpha;
@@ -305,6 +549,11 @@ export function createScene(quote, { W = 1080, H = 1920, theme, hook, handle, se
     bokeh: makeBokeh(rand, W, H),
     rain: makeRain(rand, W, H),
     dust: makeDust(rand, W, H),
+    stars: makeStars(rand, W, H),
+    ridges: makeRidges(rand, W, H),
+    embers: makeEmbers(rand, W, H),
+    snow: makeSnow(rand, W, H),
+    pal: Math.floor(rand() * 6), // 같은 배경이라도 날마다 색 조합이 달라지게
   };
   const canvas = createCanvas(W, H);
   const g = canvas.getContext("2d");
@@ -346,7 +595,7 @@ function drawBackground({ g, s }, t, still) {
     g.fillRect(0, 0, W, H);
     g.globalCompositeOperation = "source-over";
   }
-  vignette(g, W, H, s.theme === "dusk" ? 0.55 : 0.75);
+  vignette(g, W, H, BRIGHT.has(s.theme) ? 0.55 : 0.75);
 
   // 필름 입자
   const tile = s.grain[Math.floor((still ? 0 : t) * 24) % s.grain.length];
@@ -421,7 +670,7 @@ export function drawFrame({ g, s }, t, still = false) {
   const hlAmount = still ? 1 : Math.min(ease((t - s.hlOn) / 0.5), 1 - ease((t - (s.duration - 0.6)) / 0.5));
   s.koLines.forEach((line, i) => {
     const hl = s.quote.highlight && line.includes(s.quote.highlight) ? s.quote.highlight : null;
-    subtitle(g, line, W / 2, top + i * lh, size, 1, hl, s.quote.en ? "KSerif" : "KBold", s.theme === "dusk" ? 0.95 : 0.75, hlAmount);
+    subtitle(g, line, W / 2, top + i * lh, size, 1, hl, s.quote.en ? "KSerif" : "KBold", BRIGHT.has(s.theme) ? 0.95 : 0.75, hlAmount);
   });
   if (s.en) {
     const k = 1;
