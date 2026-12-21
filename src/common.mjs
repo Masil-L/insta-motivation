@@ -46,12 +46,17 @@ export const slotOffset = (slot) => Math.max(0, SLOTS.indexOf(slot));
 
 export function buildCaption(quote, config, date, slot = "morning") {
   const n = dayNumber(date) * 2 + slotOffset(slot);
-  // 인기 릴스 캡션 구조: 본문 → 여백 → 좋아요/저장/공유 유도 → 계정 → 해시태그 소수
+  // 캡션 구조: 본문 → 댓글을 부르는 질문 → 저장/공유 유도 한 줄 → 검색 키워드 문장 → 계정 → 해시태그 소수(5개 이하)
+  // 인스타 검색은 해시태그보다 캡션 문장의 키워드를 더 많이 봅니다. 해시태그는 인스타가 게시물당 5개로 줄이는 중.
+  const pick = (list) => (list?.length ? list[n % list.length] : "");
   const body = quote.text;
   const credit = quote.author ? `\n— ${quote.author}${quote.source ? `, ${quote.source}` : ""}` : "";
-  const cta = config.ctaLines[n % config.ctaLines.length];
-  const tags = pickSome(config.hashtagPool, config.hashtagsPerPost, n).join(" ");
-  return `${body}${credit}\n.\n.\n${cta}\n\n${config.handle}\n\n${tags}`;
+  const question = pick(config.questionLines);
+  const cta = pick(config.ctaLines);
+  const keywords = pick(config.keywordLines);
+  const count = Math.min(5, config.hashtagsPerPost ?? 4);
+  const tags = pickSome(config.hashtagPool, count, n).join(" ");
+  return [`${body}${credit}`, question, cta, keywords, config.handle, tags].filter(Boolean).join("\n\n");
 }
 
 // ---------- 게시 시각 (data/schedule.json) ----------
@@ -76,7 +81,10 @@ export function targetTime(schedule, slot, date) {
   return { time: s.time, explore: false };
 }
 
-export function pickHook(config, date, slot = "morning") {
+// 후킹 문구: 글귀마다 내용에 맞춘 hook(data/quotes.json)을 우선 씁니다.
+// 문구와 내용이 어긋나면 바로 넘겨버리기 때문. hook 이 없는 글귀만 config.json 의 hooks 를 돌려 씁니다.
+export function pickHook(config, date, slot = "morning", quote = null) {
+  if (quote?.hook) return quote.hook;
   const hooks = config.hooks ?? [];
   return hooks.length ? hooks[(dayNumber(date) * 2 + slotOffset(slot)) % hooks.length] : null;
 }

@@ -1,6 +1,7 @@
-// 하루 두 번 실행되는 게시 스크립트 (아침 = 카드뉴스, 저녁 = 릴스, config.json 의 slots 에서 변경)
+// 하루 두 번 실행되는 게시 스크립트 (아침 = 묶음 3장, 저녁 = 릴스, config.json 의 slots 에서 변경)
 //
 //   SLOT=morning node src/daily.mjs prepare   그 시간대의 글귀를 골라 파일을 만듭니다.
+//        묶음:     posts/날짜-morning.jpg, -2.jpg, -3.jpg (1080×1350, 표지 → 글귀 → 저장 유도)
 //        카드뉴스: posts/날짜-morning.jpg (1080×1350)
 //        릴스:     posts/날짜-evening.mp4 + 커버 posts/날짜-evening.jpg
 //        (이후 GitHub Actions가 이 파일을 저장소에 push → 공개 URL이 생김)
@@ -15,7 +16,7 @@
 //   FORCE=1           이 시간대에 이미 올렸어도 한 번 더 올리기
 import { mkdir, writeFile, readdir, rm } from "node:fs/promises";
 import { createScene, drawFrame } from "./scene.mjs";
-import { renderReel, pickTheme } from "./reel.mjs";
+import { renderReel, renderCarousel, CAROUSEL_SLIDES, pickTheme } from "./reel.mjs";
 import { path, readJson, writeJson, loadConfig, buildCaption, pickHook, today, dayNumber, SLOTS, slotOffset, targetTime, nowMinutes } from "./common.mjs";
 
 const STATE_FILE = path("data/state.json");
@@ -50,7 +51,7 @@ async function prepare() {
 
   // 아침·저녁 배경이 겹치지 않도록 시간대마다 하루씩 밀어서 고름
   const theme = pickTheme(quote, dayNumber(date) * 2 + slotOffset(slot));
-  const hook = pickHook(config, date, slot);
+  const hook = pickHook(config, date, slot, quote);
   const prev = await readJson(path("posts", `${name}.json`), null);
   const schedule = await readJson(path("data/schedule.json"), null);
   const planned = schedule ? targetTime(schedule, slot, date) : { time: null, explore: false };
@@ -69,6 +70,9 @@ async function prepare() {
       theme, hook, handle: config.handle, seed: name,
     });
     meta.duration = r.duration;
+  } else if (format === "carousel") {
+    await renderCarousel(quote, { base: path("posts", name), theme, hook, handle: config.handle, seed: name });
+    meta.slides = CAROUSEL_SLIDES;
   } else {
     // 카드뉴스: 릴스와 같은 디자인의 정지 화면, 피드에 맞는 4:5 비율
     const sc = createScene(quote, { W: 1080, H: 1350, theme, hook, handle: config.handle, seed: name });
@@ -86,7 +90,11 @@ async function publish() {
   const imageUrl = `${base}/posts/${name}.jpg`;
   const videoUrl = `${base}/posts/${name}.mp4`;
   const isReel = meta.format === "reel";
-  console.log(`형식: ${isReel ? "릴스" : "카드뉴스"} / ${isReel ? videoUrl : imageUrl}`);
+  const isCarousel = meta.format === "carousel";
+  const slideUrls = isCarousel
+    ? Array.from({ length: meta.slides ?? CAROUSEL_SLIDES }, (_, i) => `${base}/posts/${i === 0 ? name : `${name}-${i + 1}`}.jpg`)
+    : [];
+  console.log(`형식: ${isReel ? "릴스" : isCarousel ? `묶음 ${slideUrls.length}장` : "카드뉴스"} / ${isReel ? videoUrl : imageUrl}`);
 
   if (process.env.DRY_RUN) {
     console.log("[DRY_RUN] 아래 캡션으로 게시할 예정입니다:\n" + meta.caption);
@@ -99,26 +107,43 @@ async function publish() {
   const host = token.startsWith("IG") ? "graph.instagram.com" : "graph.facebook.com";
   const api = `https://${host}/${config.graphApiVersion}`;
 
-  await waitForUrl(isReel ? videoUrl : imageUrl);
+  if (isCarousel) for (const u of slideUrls) await waitForUrl(u);
+  else await waitForUrl(isReel ? videoUrl : imageUrl);
   if (isReel) await waitForUrl(imageUrl);
 
-  // 1) 게시물 컨테이너 만들기
-  const params = isReel
-    ? { media_type: "REELS", video_url: videoUrl, cover_url: imageUrl, share_to_feed: "true", caption: meta.caption, access_token: token }
-    : { image_url: imageUrl, caption: meta.caption, access_token: token };
+  // 인스타가 파일을 가져가 처리할 때까지 대기 (영상은 1~3분 걸릴 수 있음)
+  const waitFinished = async (id, video) => {
+    let status = "";
+    for (let i = 0; i < (video ? 60 : 20); i++) {
+      const s = await call(`${api}/${id}?fields=status_code,status&access_token=${encodeURIComponent(token)}`);
+      status = s.status_code;
+      if (status === "FINISHED") return;
+      if (status === "ERROR" || status === "EXPIRED") throw new Error(`컨테이너 상태 ${status}: ${s.status ?? ""}`);
+      await sleep(video ? 10000 : 5000);
+    }
+    throw new Error(`처리가 끝나지 않았습니다 (마지막 상태: ${status})`);
+  };
+
+  // 1) 게시물 컨테이너 만들기 (묶음은 장마다 컨테이너를 만든 뒤 하나로 묶음)
+  let params;
+  if (isCarousel) {
+    const children = [];
+    for (const u of slideUrls) {
+      const c = await call(`${api}/${userId}/media`, { image_url: u, is_carousel_item: "true", access_token: token });
+      await waitFinished(c.id, false);
+      children.push(c.id);
+    }
+    params = { media_type: "CAROUSEL", children: children.join(","), caption: meta.caption, access_token: token };
+  } else if (isReel) {
+    params = { media_type: "REELS", video_url: videoUrl, cover_url: imageUrl, share_to_feed: "true", caption: meta.caption, access_token: token };
+  } else {
+    params = { image_url: imageUrl, caption: meta.caption, access_token: token };
+  }
   const container = await call(`${api}/${userId}/media`, params);
   console.log(`컨테이너 생성: ${container.id}`);
 
-  // 2) 인스타가 파일을 가져가 처리할 때까지 대기 (영상은 1~3분 걸릴 수 있음)
-  let status = "";
-  for (let i = 0; i < (isReel ? 60 : 20); i++) {
-    const s = await call(`${api}/${container.id}?fields=status_code,status&access_token=${encodeURIComponent(token)}`);
-    status = s.status_code;
-    if (status === "FINISHED") break;
-    if (status === "ERROR" || status === "EXPIRED") throw new Error(`컨테이너 상태 ${status}: ${s.status ?? ""}`);
-    await sleep(isReel ? 10000 : 5000);
-  }
-  if (status !== "FINISHED") throw new Error(`처리가 끝나지 않았습니다 (마지막 상태: ${status})`);
+  // 2) 처리 대기
+  await waitFinished(container.id, isReel);
 
   // 3) 게시
   const published = await call(`${api}/${userId}/media_publish`, { creation_id: container.id, access_token: token });

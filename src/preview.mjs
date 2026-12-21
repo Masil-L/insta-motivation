@@ -4,7 +4,7 @@
 //        npm run preview -- 4 video 릴스는 영상까지 만들기 (조금 오래 걸림)
 import { mkdir, writeFile } from "node:fs/promises";
 import { createScene, drawFrame } from "./scene.mjs";
-import { renderReel, pickTheme } from "./reel.mjs";
+import { renderReel, renderCarousel, pickTheme } from "./reel.mjs";
 import { path, readJson, loadConfig, buildCaption, pickHook, today, dayNumber, SLOTS, slotOffset } from "./common.mjs";
 
 const count = Number(process.argv[2] ?? 6);
@@ -22,9 +22,14 @@ for (let i = 0; i < count; i++) {
   const format = config.slots?.[slot]?.format ?? (slot === "evening" ? "reel" : "image");
   const date = new Date(day * 86400000).toISOString().slice(0, 10);
   const theme = pickTheme(q, day * 2 + slotOffset(slot));
-  const hook = pickHook(config, date, slot);
+  const hook = pickHook(config, date, slot, q);
   const name = path("previews", `${date}-${slot}-${q.id}-${theme}`);
   const seed = `${date}-${slot}`;
+  if (format === "carousel") {
+    await renderCarousel(q, { base: name, theme, hook, handle: config.handle, seed });
+    console.log(`✔ 묶음 ${name}.jpg, -2.jpg, -3.jpg`);
+    continue;
+  }
   if (format === "reel" && video) {
     await renderReel(q, { out: `${name}.mp4`, cover: `${name}.jpg`, theme, hook, handle: config.handle, seed });
   } else {

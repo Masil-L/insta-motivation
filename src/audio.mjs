@@ -86,7 +86,7 @@ export async function makeMusic(file, seconds, seed) {
   let peak = 0;
   for (let i = 0; i < n; i++) {
     const tt = i / SR;
-    const fade = Math.min(1, tt / 1.0) * Math.min(1, (seconds - tt) / 1.2);
+    const fade = Math.min(1, tt / 0.15) * Math.min(1, (seconds - tt) / 0.4); // 짧은 페이드: 반복 재생 때 소리가 끊겨 보이지 않게
     L[i] *= fade; R[i] *= fade;
     peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
   }

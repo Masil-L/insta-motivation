@@ -2,7 +2,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { writeFile, rm } from "node:fs/promises";
-import { createScene, drawFrame, THEMES } from "./scene.mjs";
+import { createScene, drawFrame, drawHookSlide, drawSaveSlide, THEMES } from "./scene.mjs";
 import { makeMusic } from "./audio.mjs";
 
 const FPS = 30;
@@ -14,6 +14,24 @@ async function ffmpegPath() {
     if (m.default && existsSync(m.default)) return m.default;
   } catch {}
   return "ffmpeg"; // GitHub Actions 에서는 apt 로 설치한 ffmpeg
+}
+
+// 묶음 게시물(캐러셀) 3장, 4:5 피드 비율: ① 후킹 문구 표지 → ② 글귀 → ③ 저장·팔로우 유도
+// 파일: base.jpg, base-2.jpg, base-3.jpg  (이 순서대로 게시)
+export const CAROUSEL_SLIDES = 3;
+export const slideFile = (base, i) => (i === 0 ? `${base}.jpg` : `${base}-${i + 1}.jpg`);
+export async function renderCarousel(quote, { base, theme, hook, handle, seed }) {
+  const opts = { W: 1080, H: 1350, theme, handle, seed };
+  const cover = createScene(quote, { ...opts, hook });
+  drawHookSlide(cover);
+  await writeFile(slideFile(base, 0), await cover.canvas.encode("jpeg", 90));
+  const main = createScene(quote, { ...opts, hook: null }); // 후킹은 표지에 있으니 글귀 장은 글귀만 크게
+  drawFrame(main, 0, true);
+  await writeFile(slideFile(base, 1), await main.canvas.encode("jpeg", 90));
+  const save = createScene(quote, { ...opts, hook: null });
+  drawSaveSlide(save);
+  await writeFile(slideFile(base, 2), await save.canvas.encode("jpeg", 90));
+  return Array.from({ length: CAROUSEL_SLIDES }, (_, i) => slideFile(base, i));
 }
 
 export function pickTheme(quote, dayNumber) {

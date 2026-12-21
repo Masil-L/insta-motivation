@@ -1,4 +1,4 @@
-// 릴스용 장면 그리기: 움직이는 배경 + 훅 띠 + 한 줄씩 나타나는 자막 + 브랜드 마크
+// 릴스·카드뉴스 장면 그리기: 움직이는 배경 + 훅 띠 + 첫 프레임부터 보이는 큰 자막 + 브랜드 마크 (+ 묶음 게시물의 표지·저장 장)
 // 인기 상위 5개 릴스의 공통 형식(research/상위5개-분석.md)을 바탕으로 직접 디자인했습니다.
 // 배경은 모두 코드로 그립니다. 외부 영상·사진은 쓰지 않습니다.
 import { createCanvas } from "@napi-rs/canvas";
@@ -174,6 +174,15 @@ function wrapToWidth(g, text, maxW) {
   const out = [];
   for (const raw of text.split("\n")) {
     if (g.measureText(raw).width <= maxW) { out.push(raw); continue; }
+    // 두 줄이면 되는 경우: 두 줄 길이가 가장 비슷해지는 곳에서 나눔 ("안 / 바뀌는" 같은 어색한 끊김 방지)
+    const words = raw.split(" ");
+    let best = null;
+    for (let i = 1; i < words.length; i++) {
+      const a = words.slice(0, i).join(" "), b = words.slice(i).join(" ");
+      const wa = g.measureText(a).width, wb = g.measureText(b).width;
+      if (wa <= maxW && wb <= maxW && (!best || Math.max(wa, wb) < best.w)) best = { a, b, w: Math.max(wa, wb) };
+    }
+    if (best) { out.push(best.a, best.b); continue; }
     let line = "";
     for (const w of raw.split(" ")) {
       const next = line ? `${line} ${w}` : w;
@@ -185,6 +194,14 @@ function wrapToWidth(g, text, maxW) {
 }
 
 function fitLines(g, text, family, start, min, maxW, maxLines) {
+  // 글귀에 직접 넣은 줄바꿈(\n)은 뜻 단위라서, 글씨를 조금 줄이더라도 그 줄을 그대로 지키는 쪽을 먼저 시도
+  const raw = text.split("\n");
+  if (raw.length > 1 && raw.length <= maxLines) {
+    for (let size = start; size >= Math.max(min, Math.round(start * 0.75)); size -= 2) {
+      g.font = `${size}px ${family}`;
+      if (raw.every((l) => g.measureText(l).width <= maxW)) return { size, lines: raw };
+    }
+  }
   for (let size = start; size >= min; size -= 2) {
     g.font = `${size}px ${family}`;
     const lines = wrapToWidth(g, text, maxW);
@@ -196,13 +213,21 @@ function fitLines(g, text, family, start, min, maxW, maxLines) {
 
 // 자막 한 줄 (강조 단어는 주황색). 배경이 어둡고 단순해서 상자 없이 그림자만 둡니다.
 // (상위 5개 중 상자 자막은 5위 하나뿐, 비슷한 배경의 3·4위는 상자 없는 자막 → research/상위5개-분석.md)
-function subtitle(g, line, cx, cy, size, alpha, highlight, family = "KBold", shadow = 0.75) {
+// 흰색 → 주황색 사이 색 (k=0 흰색, k=1 주황색). 강조가 서서히 켜지고 꺼지게.
+function mixOrange(k) {
+  const c = [255, 122, 26];
+  const m = (v) => Math.round(255 + (v - 255) * clamp01(k));
+  return `rgb(${m(c[0])},${m(c[1])},${m(c[2])})`;
+}
+
+function subtitle(g, line, cx, cy, size, alpha, highlight, family = "KBold", shadow = 0.75, hlAmount = 1) {
   g.font = `${size}px ${family}`;
   g.textBaseline = "middle";
   g.textAlign = "left";
   const w = g.measureText(line).width;
   const idx = highlight ? line.indexOf(highlight) : -1;
-  const parts = idx < 0 ? [[line, "#fff"]] : [[line.slice(0, idx), "#fff"], [highlight, ORANGE], [line.slice(idx + highlight.length), "#fff"]];
+  const hc = hlAmount >= 1 ? ORANGE : mixOrange(hlAmount);
+  const parts = idx < 0 ? [[line, "#fff"]] : [[line.slice(0, idx), "#fff"], [highlight, hc], [line.slice(idx + highlight.length), "#fff"]];
   g.save();
   g.globalAlpha = alpha;
   // 넓게 번지는 그림자 + 바로 아래 짙은 그림자: 밝은 배경(노을)에서도 읽히게
@@ -221,7 +246,7 @@ function subtitle(g, line, cx, cy, size, alpha, highlight, family = "KBold", sha
 }
 
 function hookBand(g, W, text, alpha, top = 230) {
-  const { size, lines } = fitLines(g, text, "KBold", 64, 40, W - 160, 2);
+  const { size, lines } = fitLines(g, text, "KBold", 76, 44, W - 140, 2);
   const lh = size * 1.25;
   const h = lh * lines.length + 60;
   g.globalAlpha = alpha;
@@ -243,7 +268,8 @@ function hookBand(g, W, text, alpha, top = 230) {
 
 function brandMark(g, W, H, handle, alpha) {
   if (!handle) return;
-  const cy = H - 190;
+  // 릴스는 화면 아래쪽 약 20%를 캡션·버튼이 덮으므로 그 위에 둠
+  const cy = H > 1500 ? H - 430 : H - 170;
   g.globalAlpha = alpha * 0.9;
   g.strokeStyle = ORANGE;
   g.lineWidth = 3;
@@ -284,29 +310,30 @@ export function createScene(quote, { W = 1080, H = 1920, theme, hook, handle, se
   const g = canvas.getContext("2d");
 
   // 자막 줄 나누기
-  g.font = "56px KBold";
-  const ko = fitLines(g, quote.text, "KBold", H > 1500 ? 58 : 52, 34, W - 200, 6);
+  // 피드·릴스에서 엄지로 넘기다 멈추게 하려면 글씨가 커야 함 (예전 58px → 88px)
+  g.font = "88px KBold";
+  const ko = fitLines(g, quote.text, "KBold", H > 1500 ? 88 : 80, 48, W - 150, 6);
   s.koSize = ko.size;
   s.koLines = ko.lines;
   if (quote.en) {
     const fam = HAS_HANJA.test(quote.en) ? "KSerif" : "EItalic";
-    const en = fitLines(g, quote.en, fam, 34, 24, W - 220, 4);
+    const en = fitLines(g, quote.en, fam, 40, 26, W - 200, 4);
     s.en = { ...en, fam };
   }
-  // 등장 시간표
-  const first = 1.1, gap = 1.5;
-  s.times = s.koLines.map((_, i) => first + i * gap);
-  s.duration = Math.max(12, Math.ceil(s.times.at(-1) + 5.5));
+  // 길이: 끝까지 보는 비율이 확산의 핵심 신호. 글귀를 한 번 읽고 끝날 만큼만 (6~9초).
+  // 첫 프레임부터 모든 글자가 보이고, 끝 화면 = 첫 화면이라 자연스럽게 반복 재생됩니다.
+  const chars = quote.text.replace(/\s/g, "").length + (quote.en ? quote.en.length * 0.25 : 0);
+  s.duration = Math.min(9, Math.max(6, Math.ceil(2.5 + chars * 0.12)));
+  s.hlOn = 0.9; // 강조 단어가 주황색으로 켜지는 시점
   return { canvas, g, s };
 }
 
-// t초 시점의 한 프레임을 그립니다. still=true 이면 모든 글자가 다 나온 정지 화면.
-export function drawFrame({ g, s }, t, still = false) {
+// 배경 (반복 재생에 맞게: 확대가 처음 크기로 돌아옴)
+function drawBackground({ g, s }, t, still) {
   const { W, H } = s;
-  const p = still ? 1 : t / s.duration;
-  // 천천히 확대(켄 번즈)
+  const p = still ? 0 : t / s.duration;
   g.save();
-  const z = 1 + 0.06 * p;
+  const z = 1 + 0.05 * Math.sin(Math.PI * p);
   g.translate(W / 2, H / 2);
   g.scale(z, z);
   g.translate(-W / 2, -H / 2);
@@ -328,27 +355,77 @@ export function drawFrame({ g, s }, t, still = false) {
   g.drawImage(tile, 0, 0, W, H);
   g.globalCompositeOperation = "source-over";
   g.globalAlpha = 1;
+}
 
-  // 상단 훅
-  if (s.hook) hookBand(g, W, s.hook, still ? 1 : ease(t / 0.5), H > 1500 ? 250 : 120);
+// 묶음 게시물(아침) 첫 장: 큰 후킹 문구 + "넘겨보기" 표시
+export function drawHookSlide(sc) {
+  const { g, s } = sc;
+  const { W, H } = s;
+  drawBackground(sc, 0, true);
+  const text = s.hook ?? "";
+  const { size, lines } = fitLines(g, text, "KBold", 112, 64, W - 180, 3);
+  const lh = size * 1.3;
+  const top = H * 0.45 - (lh * (lines.length - 1)) / 2;
+  // 문구 아래 주황 밑줄
+  g.fillStyle = ORANGE;
+  g.fillRect(W / 2 - 60, top + lh * (lines.length - 1) + size * 0.85, 120, 8);
+  lines.forEach((l, i) => subtitle(g, l, W / 2, top + i * lh, size, 1, null, "KBold", 0.9));
+  g.font = "38px KBold";
+  g.fillStyle = "rgba(255,255,255,0.85)";
+  g.textAlign = "right";
+  g.textBaseline = "middle";
+  g.fillText("넘겨서 보기  →", W - 70, H - 90);
+  brandMark(g, W, H, s.handle, 1);
+}
 
-  // 자막
+// 묶음 게시물(아침) 마지막 장: 저장·팔로우 유도
+export function drawSaveSlide(sc) {
+  const { g, s } = sc;
+  const { W, H } = s;
+  drawBackground(sc, 0, true);
+  const lines = ["흔들릴 때", "다시 꺼내 보세요"];
+  const size = 96, lh = size * 1.3, top = H * 0.27;
+  lines.forEach((l, i) => subtitle(g, l, W / 2, top + i * lh, size, 1, i === 1 ? "다시 꺼내" : null, "KBold", 0.9));
+  // 목록은 반투명 검은 판 위에: 노을 배경의 건물·해와 겹쳐도 읽히게
+  const items = ["저장해 두고 지칠 때 보기", "필요한 친구에게 공유하기", "매일 아침·밤 한 줄, 팔로우"];
+  const y0 = top + lh * 2 + 60, gap = 84;
+  g.fillStyle = "rgba(0,0,0,0.55)";
+  g.beginPath(); g.roundRect(W / 2 - 330, y0 - 60, 660, gap * items.length + 36, 28); g.fill();
+  g.font = "44px KBold";
+  g.textAlign = "left";
+  g.textBaseline = "middle";
+  items.forEach((t, i) => {
+    const y = y0 + i * gap;
+    g.fillStyle = ORANGE;
+    g.beginPath(); g.arc(W / 2 - 270, y, 9, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fff";
+    g.fillText(t, W / 2 - 236, y + 2);
+  });
+  brandMark(g, W, H, s.handle, 1);
+}
+
+// t초 시점의 한 프레임을 그립니다. still=true 이면 모든 글자가 다 나온 정지 화면.
+export function drawFrame({ g, s }, t, still = false) {
+  const { W, H } = s;
+  drawBackground({ g, s }, t, still);
+
+  // 상단 훅: 첫 프레임부터 보임 (엄지를 멈추게 하는 첫 1초)
+  if (s.hook) hookBand(g, W, s.hook, 1, H > 1500 ? 250 : 120);
+
+  // 자막: 첫 프레임부터 전부 보임. 강조 단어만 0.9초에 주황색으로 켜졌다가 끝에서 다시 흰색 → 반복 재생 이음새 없음
   const size = s.koSize;
-  const lh = size * 1.6; // 상자가 없어져 줄 간격을 좁혀 한 덩어리로 읽히게
+  const lh = size * 1.45;
   const enH = s.en ? s.en.size * 1.6 * s.en.lines.length + 40 : 0;
   const blockH = lh * (s.koLines.length - 1) + enH;
-  const top = H * (H > 1500 ? 0.5 : 0.52) - blockH / 2;
+  const top = H * (H > 1500 ? 0.47 : 0.52) - blockH / 2;
+  const hlAmount = still ? 1 : Math.min(ease((t - s.hlOn) / 0.5), 1 - ease((t - (s.duration - 0.6)) / 0.5));
   s.koLines.forEach((line, i) => {
-    const k = still ? 1 : ease((t - s.times[i]) / 0.45);
-    if (k <= 0) return;
-    const isLast = i === s.koLines.length - 1;
-    const hl = s.quote.highlight && line.includes(s.quote.highlight) && (still || t > s.times.at(-1) + 0.4) ? s.quote.highlight : null;
-    subtitle(g, line, W / 2, top + i * lh + (1 - k) * 24, size, k, hl, s.quote.en ? "KSerif" : "KBold", s.theme === "dusk" ? 0.95 : 0.75);
-    void isLast;
+    const hl = s.quote.highlight && line.includes(s.quote.highlight) ? s.quote.highlight : null;
+    subtitle(g, line, W / 2, top + i * lh, size, 1, hl, s.quote.en ? "KSerif" : "KBold", s.theme === "dusk" ? 0.95 : 0.75, hlAmount);
   });
   if (s.en) {
-    const k = still ? 1 : ease((t - s.times.at(-1) - 0.6) / 0.6);
-    if (k > 0) {
+    const k = 1;
+    {
       g.globalAlpha = k * 0.9;
       g.fillStyle = "#e8e8e8";
       g.font = `${s.en.size}px ${s.en.fam}`;
@@ -364,5 +441,5 @@ export function drawFrame({ g, s }, t, still = false) {
       g.globalAlpha = 1;
     }
   }
-  brandMark(g, W, H, s.handle, still ? 1 : ease((t - 0.3) / 0.8));
+  brandMark(g, W, H, s.handle, 1);
 }
