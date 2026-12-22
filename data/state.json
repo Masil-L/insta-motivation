@@ -1,5 +1,5 @@
 {
-  "nextIndex": 20,
+  "nextIndex": 21,
   "history": [
     {
       "date": "2026-12-06",
@@ -218,6 +218,18 @@
       "hook": "시작이 초라해 보여도",
       "duration": 6,
       "trial": false
+    },
+    {
+      "date": "2026-12-23",
+      "slot": "morning",
+      "quoteId": "o016",
+      "format": "carousel",
+      "template": "dawn",
+      "plannedTime": "06:30",
+      "explore": false,
+      "postedAt": "06:31",
+      "mediaId": "17930952207201043",
+      "hook": "왜 나만 힘든 길일까 싶다면"
     }
   ]
 }
