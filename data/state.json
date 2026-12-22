@@ -1,5 +1,5 @@
 {
-  "nextIndex": 19,
+  "nextIndex": 20,
   "history": [
     {
       "date": "2026-12-06",
@@ -204,6 +204,20 @@
       "postedAt": "08:31",
       "mediaId": "17921544225558017",
       "hook": "알기만 하고 안 바뀌는 이유"
+    },
+    {
+      "date": "2026-12-22",
+      "slot": "evening",
+      "quoteId": "o015",
+      "format": "reel",
+      "template": "road",
+      "plannedTime": "23:00",
+      "explore": true,
+      "postedAt": "23:02",
+      "mediaId": "18205004602401357",
+      "hook": "시작이 초라해 보여도",
+      "duration": 6,
+      "trial": false
     }
   ]
 }
