@@ -1,5 +1,5 @@
 {
-  "nextIndex": 22,
+  "nextIndex": 23,
   "history": [
     {
       "date": "2026-12-06",
@@ -244,6 +244,18 @@
       "hook": "인생이 막막하게 느껴질 때",
       "duration": 6,
       "trial": false
+    },
+    {
+      "date": "2026-12-24",
+      "slot": "morning",
+      "quoteId": "p006",
+      "format": "carousel",
+      "template": "ember",
+      "plannedTime": "06:30",
+      "explore": false,
+      "postedAt": "06:31",
+      "mediaId": "18160435213534935",
+      "hook": "천재라 불린 사람의 고백"
     }
   ]
 }
