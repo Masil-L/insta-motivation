@@ -90,7 +90,8 @@ export async function makeMusic(file, seconds, seed) {
     L[i] *= fade; R[i] *= fade;
     peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
   }
-  const gain = peak > 0 ? 0.6 / peak : 1;
+  const VOLUME = 0.18; // 최고 음량 (최대 1). 0.6 이 너무 커서 30%로 낮춤
+  const gain = peak > 0 ? VOLUME / peak : 1;
 
   // 16비트 스테레오 WAV로 저장
   const data = Buffer.alloc(n * 4);
