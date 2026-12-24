@@ -1,5 +1,5 @@
 {
-  "nextIndex": 23,
+  "nextIndex": 24,
   "history": [
     {
       "date": "2026-12-06",
@@ -256,6 +256,20 @@
       "postedAt": "06:31",
       "mediaId": "18160435213534935",
       "hook": "천재라 불린 사람의 고백"
+    },
+    {
+      "date": "2026-12-24",
+      "slot": "evening",
+      "quoteId": "o018",
+      "format": "reel",
+      "template": "film",
+      "plannedTime": "22:00",
+      "explore": false,
+      "postedAt": "22:02",
+      "mediaId": "18116427065351209",
+      "hook": "아직 서툴러서 괴롭다면",
+      "duration": 6,
+      "trial": false
     }
   ]
 }
