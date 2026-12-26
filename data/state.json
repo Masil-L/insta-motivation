@@ -1,5 +1,5 @@
 {
-  "nextIndex": 28,
+  "nextIndex": 29,
   "history": [
     {
       "date": "2026-12-06",
@@ -322,6 +322,18 @@
       "hook": "또 실패했다고 느낀다면",
       "duration": 6,
       "trial": false
+    },
+    {
+      "date": "2026-12-27",
+      "slot": "morning",
+      "quoteId": "o022",
+      "format": "carousel",
+      "template": "ember",
+      "plannedTime": "06:30",
+      "explore": false,
+      "postedAt": "06:31",
+      "mediaId": "18132831586932237",
+      "hook": "노력이 헛된 것 같을 때"
     }
   ]
 }
