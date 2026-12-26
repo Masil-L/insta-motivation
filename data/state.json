@@ -1,5 +1,5 @@
 {
-  "nextIndex": 27,
+  "nextIndex": 28,
   "history": [
     {
       "date": "2026-12-06",
@@ -308,6 +308,20 @@
       "postedAt": "07:31",
       "mediaId": "18164255830444893",
       "hook": "진짜 강한 사람의 기준"
+    },
+    {
+      "date": "2026-12-26",
+      "slot": "evening",
+      "quoteId": "o021",
+      "format": "reel",
+      "template": "ocean",
+      "plannedTime": "19:00",
+      "explore": true,
+      "postedAt": "19:01",
+      "mediaId": "17923353204513317",
+      "hook": "또 실패했다고 느낀다면",
+      "duration": 6,
+      "trial": false
     }
   ]
 }
