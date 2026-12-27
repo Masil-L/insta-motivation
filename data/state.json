@@ -1,5 +1,5 @@
 {
-  "nextIndex": 29,
+  "nextIndex": 30,
   "history": [
     {
       "date": "2026-12-06",
@@ -334,6 +334,20 @@
       "postedAt": "06:31",
       "mediaId": "18132831586932237",
       "hook": "노력이 헛된 것 같을 때"
+    },
+    {
+      "date": "2026-12-27",
+      "slot": "evening",
+      "quoteId": "o023",
+      "format": "reel",
+      "template": "film",
+      "plannedTime": "22:00",
+      "explore": false,
+      "postedAt": "22:02",
+      "mediaId": "18172892971468211",
+      "hook": "변명이 먼저 떠오른다면",
+      "duration": 6,
+      "trial": false
     }
   ]
 }
