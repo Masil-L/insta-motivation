@@ -1,5 +1,5 @@
 {
-  "nextIndex": 32,
+  "nextIndex": 33,
   "history": [
     {
       "date": "2026-12-06",
@@ -374,6 +374,18 @@
       "hook": "겁나서 시작을 못 하고 있다면",
       "duration": 6,
       "trial": false
+    },
+    {
+      "date": "2026-12-29",
+      "slot": "morning",
+      "quoteId": "o025",
+      "format": "carousel",
+      "template": "ocean",
+      "plannedTime": "08:30",
+      "explore": true,
+      "postedAt": "08:31",
+      "mediaId": "18118383233146101",
+      "hook": "재능이 없다고 느낀다면"
     }
   ]
 }
