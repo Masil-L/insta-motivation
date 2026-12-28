@@ -1,5 +1,5 @@
 {
-  "nextIndex": 31,
+  "nextIndex": 32,
   "history": [
     {
       "date": "2026-12-06",
@@ -360,6 +360,20 @@
       "postedAt": "06:31",
       "mediaId": "18113429552194691",
       "hook": "절대 되찾을 수 없는 한 가지"
+    },
+    {
+      "date": "2026-12-28",
+      "slot": "evening",
+      "quoteId": "o024",
+      "format": "reel",
+      "template": "snow",
+      "plannedTime": "22:00",
+      "explore": false,
+      "postedAt": "22:01",
+      "mediaId": "18129872485720734",
+      "hook": "겁나서 시작을 못 하고 있다면",
+      "duration": 6,
+      "trial": false
     }
   ]
 }
