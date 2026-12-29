@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-29",
+  "slot": "evening",
+  "quoteId": "o026",
+  "format": "reel",
+  "template": "stars",
+  "hook": "\"이따가\" 하고 세 시간째",
+  "plannedTime": "23:00",
+  "explore": true,
+  "attempts": 1,
+  "caption": "이따가는 시계에 없다.\n몇 시인지 정해라.\n\n\"이따가\"는 편한 말이라 하루가 금방 간다. 8시 10분처럼 숫자로 정해 두면 시작할 때를 놓치지 않는다.\n\n💬 오늘 이따가 하려던 일, 몇 시에 할래?\n\n🌙 아침 한 줄, 밤 한 줄. 팔로우하면 매일 만나요\n\n의욕이 없을 때 읽는 자기계발 글귀와 동기부여 명언을 모아요.\n\n@daily_wealthy_one\n\n#자기계발 #명언 #글귀 #마인드셋",
+  "trial": true,
+  "style": {
+    "intro": "still",
+    "music": "soft",
+    "zoom": "soft",
+    "length": "normal"
+  },
+  "test": {
+    "id": 1,
+    "arm": "champion"
+  },
+  "duration": 6
+}
