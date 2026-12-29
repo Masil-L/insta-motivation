@@ -1,0 +1,3 @@
+https://github.com/Jakeschincariol/instagram-agent-skill/tree/d03c56bb598be770c60b201f94237e5d1a4268a6/skills/ig-reel
+License: MIT
+Installed: 2026-12-29 (scripts/evals removed, local note added)

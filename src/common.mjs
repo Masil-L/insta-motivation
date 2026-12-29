@@ -51,9 +51,9 @@ export function buildCaption(quote, config, date, slot = "morning") {
   const pick = (list) => (list?.length ? list[n % list.length] : "");
   const body = quote.text;
   const credit = quote.author ? `\n— ${quote.author}${quote.source ? `, ${quote.source}` : ""}` : "";
-  // 글귀마다 적어둔 풀이와 질문을 먼저 씁니다. question 이 없는 글귀만 config.json 의 questionLines 를 돌려 씀
+  // 풀이와 질문은 글귀마다 따로 적어 둡니다. 돌려 쓰는 공용 문구는 없습니다.
   const note = quote.note ?? "";
-  const question = quote.question ? `💬 ${quote.question}` : pick(config.questionLines);
+  const question = quote.question ? `💬 ${quote.question}` : "";
   const cta = pick(config.ctaLines);
   const keywords = pick(config.keywordLines);
   const count = Math.min(5, config.hashtagsPerPost ?? 4);
@@ -83,10 +83,8 @@ export function targetTime(schedule, slot, date) {
   return { time: s.time, explore: false };
 }
 
-// 후킹 문구: 글귀마다 내용에 맞춘 hook(data/quotes.json)을 우선 씁니다.
-// 문구와 내용이 어긋나면 바로 넘겨버리기 때문. hook 이 없는 글귀만 config.json 의 hooks 를 돌려 씁니다.
+// 후킹 문구: 글귀마다 내용에 맞춘 hook(data/quotes.json)만 씁니다.
+// 문구와 내용이 어긋나면 바로 넘겨버리기 때문에 돌려 쓰는 공용 문구는 없습니다.
 export function pickHook(config, date, slot = "morning", quote = null) {
-  if (quote?.hook) return quote.hook;
-  const hooks = config.hooks ?? [];
-  return hooks.length ? hooks[(dayNumber(date) * 2 + slotOffset(slot)) % hooks.length] : null;
+  return quote?.hook ?? null;
 }

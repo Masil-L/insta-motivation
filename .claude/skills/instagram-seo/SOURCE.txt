@@ -1,0 +1,3 @@
+https://github.com/social-media-skills/skills/tree/f28cef2b7067ec64e79c9d85421c022c06659e03/skills/instagram-seo
+License: MIT
+Installed: 2026-12-29 (scripts/evals removed, local note added)

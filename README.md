@@ -26,7 +26,7 @@
 
 - **글귀**: 직접 쓴 창작 글귀 50개 + 저작권이 끝난 고전 명언 16개 (`data/quotes.json`)
 - **디자인**: 인기 상위 5개 릴스 분석(`research/상위5개-분석.md`)을 바탕으로 설계
-  - 상단 검은 띠 **후킹 문구**: 글귀마다 내용에 맞춘 문구(`data/quotes.json` 의 `hook`). 없으면 `config.json` 의 `hooks` 를 돌려 씀
+  - 상단 검은 띠 **후킹 문구**: 글귀마다 내용에 맞춘 문구(`data/quotes.json` 의 `hook`).
   - **첫 프레임부터** 큰 글씨(88px)로 글귀 전체가 보임. 0.9초에 핵심 단어가 주황색으로 켜지고 끝에서 다시 꺼져, 끝 화면 = 첫 화면 (자연스러운 반복 재생)
   - 움직이는 배경 9종 + 겨울 눈(모두 코드로 그림): `film` 흑백 필름 / `dusk` 노을 도시 / `rain` 밤비 / `dawn` 새벽 해돋이 /
     `mountain` 달밤의 산 능선 / `ocean` 밤바다와 달빛 / `stars` 은하수·별똥별 / `ember` 날아오르는 불씨 / `road` 지평선까지 이어진 길 / `snow` 눈 (12~2월엔 비 대신)
@@ -41,7 +41,7 @@
   `research/성과-리포트.md` 에 형식·배경·체험용 여부·길이·게시 시각별로 비교합니다.
   - 하단 계정 로고, 직접 만든(코드로 합성한) 배경 음악 → 저작권 문제 없음
   - 묶음 게시물(`carousel` 로 되돌리면 사용): ① 후킹 문구 표지 → ② 글귀 → ③ 저장·공유·팔로우 유도
-- **캡션**: 본문 → 글귀별 풀이(`note`) → 글귀별 질문(`question`) → 저장/공유 유도 한 줄 → 검색 키워드 문장 → 계정명 → 해시태그 4개 (`note`·`question` 은 `data/quotes.json`, 나머지는 `config.json` 의 `ctaLines`, `keywordLines`. `question` 이 없는 글귀만 `questionLines` 를 돌려 씀)
+- **캡션**: 본문 → 글귀별 풀이(`note`) → 글귀별 질문(`question`) → 저장/공유 유도 한 줄 → 검색 키워드 문장 → 계정명 → 해시태그 4개 (`note`·`question` 은 `data/quotes.json`, 나머지는 `config.json` 의 `ctaLines`, `keywordLines`.)
 - 하루 2개씩 쓰므로 글귀 66개는 약 한 달 치입니다. 다 쓰면 처음부터 다시 돌고, 실행 기록에 경고가 뜹니다.
 - **게시**: 인스타그램 **공식 API**만 사용 (비밀번호 로그인 방식이 아니라 계정 정지 위험이 낮음)
 - **비용**: 무료 (GitHub Actions 무료 사용량 안에서 동작)
@@ -103,10 +103,10 @@ GitHub → Settings → Developer settings → **Fine-grained tokens** 에서 �
 |---|---|
 | 게시 시간 변경 | `data/schedule.json` 의 `time` (한국시간). 자동 조정을 끄려면 `explore` 를 `[]` 로 |
 | 글귀 추가 | `data/quotes.json` 맨 아래에 같은 형식으로 추가 (`id`는 겹치지 않게) |
-| 해시태그·문구 변경 | `config.json` 의 `hashtagPool`, `questionLines`, `ctaLines`, `keywordLines` |
+| 해시태그·문구 변경 | `config.json` 의 `hashtagPool`, `ctaLines`, `keywordLines` |
 | 배경 지정 | `data/quotes.json` 의 글귀에 `"theme"` (`film` `dusk` `rain` `dawn` `mountain` `ocean` `stars` `ember` `road` `snow`) |
 | 성과 보기 | `research/성과-리포트.md` (매일 자동 갱신) |
-| 후킹 문구 변경 | 글귀별: `data/quotes.json` 의 `hook` / 기본: `config.json` 의 `hooks` |
+| 후킹 문구 변경 | 글귀별: `data/quotes.json` 의 `hook` |
 | 디자인 미리보기 | 내 컴퓨터에서 `npm install` 후 `npm run preview` → `previews/` 폴더에 묶음 게시물 3장·릴스 커버 |
 | 영상 미리보기 | `npm run preview -- 4 video` → 릴스는 영상까지 (ffmpeg 는 자동 설치됨) |
 
