@@ -1,5 +1,5 @@
 {
-  "nextIndex": 33,
+  "nextIndex": 34,
   "history": [
     {
       "date": "2026-12-06",
@@ -386,6 +386,30 @@
       "postedAt": "08:31",
       "mediaId": "18118383233146101",
       "hook": "재능이 없다고 느낀다면"
+    },
+    {
+      "date": "2026-12-29",
+      "slot": "evening",
+      "quoteId": "o026",
+      "format": "reel",
+      "template": "stars",
+      "plannedTime": "23:00",
+      "explore": true,
+      "postedAt": "23:01",
+      "mediaId": "17984280435189627",
+      "hook": "\"이따가\" 하고 세 시간째",
+      "duration": 6,
+      "trial": false,
+      "style": {
+        "intro": "still",
+        "music": "soft",
+        "zoom": "soft",
+        "length": "normal"
+      },
+      "test": {
+        "id": 1,
+        "arm": "champion"
+      }
     }
   ]
 }
