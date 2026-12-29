@@ -1,5 +1,5 @@
 {
-  "nextIndex": 34,
+  "nextIndex": 35,
   "history": [
     {
       "date": "2026-12-06",
@@ -399,6 +399,30 @@
       "mediaId": "17984280435189627",
       "hook": "\"이따가\" 하고 세 시간째",
       "duration": 6,
+      "trial": false,
+      "style": {
+        "intro": "still",
+        "music": "soft",
+        "zoom": "soft",
+        "length": "normal"
+      },
+      "test": {
+        "id": 1,
+        "arm": "champion"
+      }
+    },
+    {
+      "date": "2026-12-30",
+      "slot": "morning",
+      "quoteId": "p009",
+      "format": "reel",
+      "template": "ocean",
+      "plannedTime": "06:30",
+      "explore": false,
+      "postedAt": "06:32",
+      "mediaId": "18205946314377796",
+      "hook": "시작도 전에 겁부터 날 때",
+      "duration": 9,
       "trial": false,
       "style": {
         "intro": "still",
