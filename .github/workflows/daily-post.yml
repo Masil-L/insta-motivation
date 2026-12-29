@@ -19,7 +19,7 @@ on:
   workflow_dispatch: # Actions 탭에서 수동 실행 가능 (시각과 상관없이 바로 실행)
     inputs:
       slot:
-        description: "morning = 아침 묶음 게시물 / evening = 저녁 릴스"
+        description: "morning = 아침 릴스 / evening = 저녁 릴스"
         type: choice
         options: [morning, evening]
         default: morning

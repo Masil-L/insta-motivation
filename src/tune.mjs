@@ -35,12 +35,13 @@ if (last) {
 }
 for (const h of recent) h.score = await score(h.mediaId);
 
+// 형식이 바뀌면(예: 묶음 → 릴스) 조회수 수준이 달라서, 지금 형식의 게시물끼리만 비교
 const report = [];
 let changed = false;
 for (const slot of SLOTS) {
   const s = schedule[slot];
   const groups = {};
-  for (const h of recent.filter((x) => (x.slot ?? "morning") === slot && x.score != null)) (groups[h.plannedTime] ??= []).push(h.score);
+  for (const h of recent.filter((x) => (x.slot ?? "morning") === slot && (x.format ?? "image") === config.slots[slot].format && x.score != null)) (groups[h.plannedTime] ??= []).push(h.score);
   const stat = Object.entries(groups).map(([time, v]) => ({ time, n: v.length, median: median(v) })).sort((a, b) => b.median - a.median);
   report.push(`[${slot}] 지금 ${s.time} / ` + (stat.map((x) => `${x.time}: 중앙값 ${Math.round(x.median)} (${x.n}개)`).join(", ") || "데이터 없음"));
   const main = stat.find((x) => x.time === s.time);

@@ -1,0 +1,19 @@
+{
+  "champion": {
+    "intro": "still",
+    "music": "soft",
+    "zoom": "soft",
+    "length": "normal"
+  },
+  "cursor": 2,
+  "round": 1,
+  "nextId": 2,
+  "test": {
+    "id": 1,
+    "lever": "intro",
+    "option": "reveal",
+    "against": "still",
+    "started": "2026-12-29"
+  },
+  "log": []
+}

@@ -1,4 +1,4 @@
-// 하루 두 번 실행되는 게시 스크립트 (아침 = 묶음 3장, 저녁 = 릴스, config.json 의 slots 에서 변경)
+// 하루 두 번 실행되는 게시 스크립트 (아침·저녁 모두 릴스, config.json 의 slots 에서 변경)
 //
 //   SLOT=morning node src/daily.mjs prepare   그 시간대의 글귀를 골라 파일을 만듭니다.
 //        묶음:     posts/날짜-morning.jpg, -2.jpg, -3.jpg (1080×1350, 표지 → 글귀 → 저장 유도)
@@ -17,6 +17,7 @@
 import { mkdir, writeFile, readdir, rm } from "node:fs/promises";
 import { createScene, drawFrame } from "./scene.mjs";
 import { renderReel, renderCarousel, CAROUSEL_SLIDES, pickTheme } from "./reel.mjs";
+import { assign } from "./strategy.mjs";
 import { path, readJson, writeJson, loadConfig, buildCaption, pickHook, today, dayNumber, SLOTS, slotOffset, targetTime, nowMinutes } from "./common.mjs";
 
 const STATE_FILE = path("data/state.json");
@@ -55,6 +56,8 @@ async function prepare() {
   const prev = await readJson(path("posts", `${name}.json`), null);
   const schedule = await readJson(path("data/schedule.json"), null);
   const planned = schedule ? targetTime(schedule, slot, date) : { time: null, explore: false };
+  // 자동 개선: 기본값과 도전안을 번갈아 씀 (릴스만)
+  const pick = format === "reel" ? assign(await readJson(path("data/strategy.json"), null), date, slot) : null;
   const meta = {
     date, slot, quoteId: quote.id, format, template: theme, hook,
     plannedTime: planned.time, explore: planned.explore,
@@ -64,13 +67,14 @@ async function prepare() {
     // 체험용 릴스: 팔로워가 아닌 사람에게 먼저 보여주고, 반응이 좋으면 인스타가 자동으로 공개 (격일)
     // 일반 릴스와 성과를 비교하려고 하루씩 번갈아 씁니다 (src/report.mjs 가 비교).
     trial: format === "reel" && isTrialDay(config, date),
+    ...(pick ? { style: pick.style, ...(pick.testId ? { test: { id: pick.testId, arm: pick.arm } } : {}) } : {}),
   };
 
   if (format === "reel") {
     const r = await renderReel(quote, {
       out: path("posts", `${name}.mp4`),
       cover: path("posts", `${name}.jpg`),
-      theme, hook, handle: config.handle, seed: name,
+      theme, hook, handle: config.handle, seed: name, style: pick.style,
     });
     meta.duration = r.duration;
   } else if (format === "carousel") {
@@ -170,6 +174,7 @@ async function publish() {
     date, slot, quoteId: meta.quoteId, format: meta.format, template: meta.template,
     plannedTime: meta.plannedTime, explore: meta.explore, postedAt: hhmm(nowMinutes(config.timezone)), mediaId: published.id,
     hook: meta.hook, ...(meta.duration ? { duration: meta.duration } : {}), ...(isReel ? { trial } : {}),
+    ...(meta.style ? { style: meta.style } : {}), ...(meta.test ? { test: meta.test } : {}),
   });
   state.nextIndex += 1;
   await writeJson(STATE_FILE, state);

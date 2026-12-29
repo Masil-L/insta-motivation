@@ -462,6 +462,7 @@ function mixOrange(k) {
 }
 
 function subtitle(g, line, cx, cy, size, alpha, highlight, family = "KBold", shadow = 0.75, hlAmount = 1) {
+  if (alpha <= 0) return; // 아직 안 나온 줄은 그림자도 그리지 않음
   g.font = `${size}px ${family}`;
   g.textBaseline = "middle";
   g.textAlign = "left";
@@ -473,7 +474,7 @@ function subtitle(g, line, cx, cy, size, alpha, highlight, family = "KBold", sha
   g.globalAlpha = alpha;
   // 넓게 번지는 그림자 + 바로 아래 짙은 그림자: 밝은 배경(노을)에서도 읽히게
   for (const [blur, dy, a] of [[size * 0.6, 0, shadow * 0.8], [size * 0.12, size * 0.05, shadow]]) {
-    g.shadowColor = `rgba(0,0,0,${a})`;
+    g.shadowColor = `rgba(0,0,0,${a * alpha})`;
     g.shadowBlur = blur;
     g.shadowOffsetY = dy;
     let x = cx - w / 2;
@@ -538,11 +539,11 @@ function vignette(g, W, H, strength = 0.75) {
 }
 
 // ---------- 장면 준비 ----------
-export function createScene(quote, { W = 1080, H = 1920, theme, hook, handle, seed } = {}) {
+export function createScene(quote, { W = 1080, H = 1920, theme, hook, handle, seed, style = {} } = {}) {
   loadFonts();
   const rand = rng(seed ?? quote.id);
   const s = {
-    W, H, quote, hook, handle,
+    W, H, quote, hook, handle, style, // style: 자동 개선이 고르는 모양 (src/strategy.mjs)
     theme: theme ?? "film",
     grain: makeGrainTiles(rand),
     skyline: makeSkyline(rand, W, H),
@@ -573,7 +574,10 @@ export function createScene(quote, { W = 1080, H = 1920, theme, hook, handle, se
   // 첫 프레임부터 모든 글자가 보이고, 끝 화면 = 첫 화면이라 자연스럽게 반복 재생됩니다.
   const chars = quote.text.replace(/\s/g, "").length + (quote.en ? quote.en.length * 0.25 : 0);
   s.duration = Math.min(9, Math.max(6, Math.ceil(2.5 + chars * 0.12)));
-  s.hlOn = 0.9; // 강조 단어가 주황색으로 켜지는 시점
+  s.duration = Math.min(11, Math.max(5, s.duration + ({ longer: 2, shorter: -1 }[style.length] ?? 0)));
+  // 한 줄씩 나타나기: 첫 줄은 처음부터, 나머지는 0.45초 간격 (글귀가 길어도 1.8초 안에 모두 나옴)
+  s.lineGap = style.intro === "reveal" ? Math.min(0.45, 1.8 / Math.max(1, s.koLines.length)) : 0;
+  s.hlOn = 0.9 + s.lineGap * (s.koLines.length - 1); // 강조 단어가 주황색으로 켜지는 시점
   return { canvas, g, s };
 }
 
@@ -582,7 +586,7 @@ function drawBackground({ g, s }, t, still) {
   const { W, H } = s;
   const p = still ? 0 : t / s.duration;
   g.save();
-  const z = 1 + 0.05 * Math.sin(Math.PI * p);
+  const z = 1 + (s.style.zoom === "strong" ? 0.16 : 0.05) * Math.sin(Math.PI * p);
   g.translate(W / 2, H / 2);
   g.scale(z, z);
   g.translate(-W / 2, -H / 2);
@@ -668,12 +672,19 @@ export function drawFrame({ g, s }, t, still = false) {
   const blockH = lh * (s.koLines.length - 1) + enH;
   const top = H * (H > 1500 ? 0.47 : 0.52) - blockH / 2;
   const hlAmount = still ? 1 : Math.min(ease((t - s.hlOn) / 0.5), 1 - ease((t - (s.duration - 0.6)) / 0.5));
+  // 첫 화면 움직임 (정지 화면에서는 늘 모두 보임)
+  const shown = (i) => (still || !s.lineGap ? 1 : ease((t - i * s.lineGap) / 0.3 + (i === 0 ? 1 : 0)));
+  const punch = still || s.style.intro !== "punch" ? 1 : 1 + 0.14 * (1 - ease(t / 0.45));
+  g.save();
+  g.translate(W / 2, top + blockH / 2);
+  g.scale(punch, punch);
+  g.translate(-W / 2, -(top + blockH / 2));
   s.koLines.forEach((line, i) => {
     const hl = s.quote.highlight && line.includes(s.quote.highlight) ? s.quote.highlight : null;
-    subtitle(g, line, W / 2, top + i * lh, size, 1, hl, s.quote.en ? "KSerif" : "KBold", BRIGHT.has(s.theme) ? 0.95 : 0.75, hlAmount);
+    subtitle(g, line, W / 2, top + i * lh, size, shown(i), hl, s.quote.en ? "KSerif" : "KBold", BRIGHT.has(s.theme) ? 0.95 : 0.75, hlAmount);
   });
   if (s.en) {
-    const k = 1;
+    const k = shown(s.koLines.length);
     {
       g.globalAlpha = k * 0.9;
       g.fillStyle = "#e8e8e8";
@@ -690,5 +701,6 @@ export function drawFrame({ g, s }, t, still = false) {
       g.globalAlpha = 1;
     }
   }
+  g.restore();
   brandMark(g, W, H, s.handle, 1);
 }

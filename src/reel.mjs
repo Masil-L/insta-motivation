@@ -65,13 +65,13 @@ export function pickTheme(quote, n, { prev, date } = {}) {
   return list[0];
 }
 
-export async function renderReel(quote, { out, cover, theme, hook, handle, seed }) {
-  const scene = createScene(quote, { theme, hook, handle, seed });
+export async function renderReel(quote, { out, cover, theme, hook, handle, seed, style }) {
+  const scene = createScene(quote, { theme, hook, handle, seed, style });
   const { W, H, duration } = scene.s;
 
   // 1) 배경음
   const wav = `${out}.wav`;
-  await makeMusic(wav, duration, seed ?? quote.id);
+  await makeMusic(wav, duration, seed ?? quote.id, style?.music);
 
   // 2) 프레임을 ffmpeg 로 바로 흘려보내 인코딩
   const ff = spawn(await ffmpegPath(), [

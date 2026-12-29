@@ -46,17 +46,19 @@ export const slotOffset = (slot) => Math.max(0, SLOTS.indexOf(slot));
 
 export function buildCaption(quote, config, date, slot = "morning") {
   const n = dayNumber(date) * 2 + slotOffset(slot);
-  // 캡션 구조: 본문 → 댓글을 부르는 질문 → 저장/공유 유도 한 줄 → 검색 키워드 문장 → 계정 → 해시태그 소수(5개 이하)
+  // 캡션 구조: 본문 → 풀이(note) → 댓글을 부르는 질문(question) → 저장/공유 유도 한 줄 → 검색 키워드 문장 → 계정 → 해시태그 소수(5개 이하)
   // 인스타 검색은 해시태그보다 캡션 문장의 키워드를 더 많이 봅니다. 해시태그는 인스타가 게시물당 5개로 줄이는 중.
   const pick = (list) => (list?.length ? list[n % list.length] : "");
   const body = quote.text;
   const credit = quote.author ? `\n— ${quote.author}${quote.source ? `, ${quote.source}` : ""}` : "";
-  const question = pick(config.questionLines);
+  // 글귀마다 적어둔 풀이와 질문을 먼저 씁니다. question 이 없는 글귀만 config.json 의 questionLines 를 돌려 씀
+  const note = quote.note ?? "";
+  const question = quote.question ? `💬 ${quote.question}` : pick(config.questionLines);
   const cta = pick(config.ctaLines);
   const keywords = pick(config.keywordLines);
   const count = Math.min(5, config.hashtagsPerPost ?? 4);
   const tags = pickSome(config.hashtagPool, count, n).join(" ");
-  return [`${body}${credit}`, question, cta, keywords, config.handle, tags].filter(Boolean).join("\n\n");
+  return [`${body}${credit}`, note, question, cta, keywords, config.handle, tags].filter(Boolean).join("\n\n");
 }
 
 // ---------- 게시 시각 (data/schedule.json) ----------

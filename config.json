@@ -3,7 +3,7 @@
   "timezone": "Asia/Seoul",
   "slots": {
     "morning": {
-      "format": "carousel",
+      "format": "reel",
       "time": "07:00"
     },
     "evening": {

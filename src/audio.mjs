@@ -14,7 +14,7 @@ const PROGRESSIONS = [
   [[0, 3, 7, 10], [5, 8, 12], [-4, 0, 3, 7], [-2, 2, 5]],
 ];
 
-export async function makeMusic(file, seconds, seed) {
+export async function makeMusic(file, seconds, seed, style = "soft") {
   const rand = rng(`music-${seed}`);
   const root = 57 + Math.floor(rand() * 5); // A3 ~ C#4 근처
   const prog = PROGRESSIONS[Math.floor(rand() * PROGRESSIONS.length)];
@@ -69,6 +69,18 @@ export async function makeMusic(file, seconds, seed) {
         const v = Math.sin(2 * Math.PI * f * tt) + 0.3 * Math.sin(2 * Math.PI * f * 2 * tt) * Math.exp(-tt * 4) + 0.1 * Math.sin(2 * Math.PI * f * 3 * tt) * Math.exp(-tt * 6);
         add(s0 + k, v * env * 0.05, pan);
       }
+    }
+  }
+
+  // 부드러운 박자 (style = beat): 첫 순간부터 둥근 킥, 사이사이 작은 셰이커. 화음이 6박마다 바뀌게 맞춤
+  if (style === "beat") {
+    const beat = chordLen / (chordLen === 3 ? 4 : 6);
+    for (let b = 0; b * beat < seconds; b++) {
+      if (b % 2 === 0) for (let k = 0; k < 0.28 * SR; k++) {
+        const tt = k / SR;
+        add(Math.floor(b * beat * SR) + k, Math.sin(2 * Math.PI * (48 * tt + 3 * (1 - Math.exp(-tt * 28)))) * Math.exp(-tt * 13) * 0.32, 0);
+      }
+      for (let k = 0; k < 0.05 * SR; k++) add(Math.floor((b + 0.5) * beat * SR) + k, (rand() - 0.5) * Math.exp((-k / SR) * 90) * 0.07, 0.2);
     }
   }
 
