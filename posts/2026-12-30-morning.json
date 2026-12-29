@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-30",
+  "slot": "morning",
+  "quoteId": "p009",
+  "format": "reel",
+  "template": "ocean",
+  "hook": "시작도 전에 겁부터 날 때",
+  "plannedTime": "06:30",
+  "explore": false,
+  "attempts": 1,
+  "caption": "어려워서 엄두를 못 내는 게 아니다.\n엄두를 안 내니 어려운 것이다.\n— 세네카, 『도덕 서한』\n\n세네카의 말이다. 안 해본 일은 상상 속에서 계속 커진다. 문의 전화 한 통, 첫 문장 하나만 해보면 크기가 줄어든다.\n\n💬 막상 해보니 별거 아니었던 일 있어?\n\n📌 저장해 두면 흔들리는 날 바로 꺼내 볼 수 있어요\n\n아침에 읽는 동기부여 글귀와 자기 전에 읽는 짧은 명언을 매일 올려요.\n\n@daily_wealthy_one\n\n#동기부여글귀 #마인드셋 #좋은글귀 #동기부여",
+  "trial": false,
+  "style": {
+    "intro": "still",
+    "music": "soft",
+    "zoom": "soft",
+    "length": "normal"
+  },
+  "test": {
+    "id": 1,
+    "arm": "champion"
+  },
+  "duration": 9
+}
