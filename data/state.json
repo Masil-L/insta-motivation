@@ -1,5 +1,5 @@
 {
-  "nextIndex": 36,
+  "nextIndex": 37,
   "history": [
     {
       "date": "2026-12-06",
@@ -446,6 +446,30 @@
       "postedAt": "22:02",
       "mediaId": "18387169459213565",
       "hook": "100번 했는데 아직도 틀린다",
+      "duration": 6,
+      "trial": false,
+      "style": {
+        "intro": "reveal",
+        "music": "soft",
+        "zoom": "soft",
+        "length": "normal"
+      },
+      "test": {
+        "id": 1,
+        "arm": "challenger"
+      }
+    },
+    {
+      "date": "2026-12-31",
+      "slot": "morning",
+      "quoteId": "o028",
+      "format": "reel",
+      "template": "ocean",
+      "plannedTime": "06:30",
+      "explore": false,
+      "postedAt": "06:31",
+      "mediaId": "18190484758458044",
+      "hook": "아무도 \"수고했어\"라고 안 한 날",
       "duration": 6,
       "trial": false,
       "style": {
