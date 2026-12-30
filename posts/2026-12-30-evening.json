@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-30",
+  "slot": "evening",
+  "quoteId": "o027",
+  "format": "reel",
+  "template": "dusk",
+  "hook": "100번 했는데 아직도 틀린다",
+  "plannedTime": "22:00",
+  "explore": false,
+  "attempts": 1,
+  "caption": "몸이 외울 때까지 해라.\n그때부터 네 것이다.\n\n머리로 아는 것과 손이 아는 것은 다르다. 생각하지 않아도 나오면 그때 실력이라고 부른다.\n\n💬 몸이 먼저 기억하는 네 기술은 뭐야?\n\n✉️ 떠오르는 사람이 있으면 조용히 보내 주세요\n\n취업 준비, 공부, 직장 생활로 지친 날 읽기 좋은 위로 글귀예요.\n\n@daily_wealthy_one\n\n#오늘의명언 #명언 #동기부여글귀 #마인드셋",
+  "trial": false,
+  "style": {
+    "intro": "reveal",
+    "music": "soft",
+    "zoom": "soft",
+    "length": "normal"
+  },
+  "test": {
+    "id": 1,
+    "arm": "challenger"
+  },
+  "duration": 6
+}
