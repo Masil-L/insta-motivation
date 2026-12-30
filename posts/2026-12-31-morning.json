@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-31",
+  "slot": "morning",
+  "quoteId": "o028",
+  "format": "reel",
+  "template": "ocean",
+  "hook": "아무도 \"수고했어\"라고 안 한 날",
+  "plannedTime": "06:30",
+  "explore": false,
+  "attempts": 1,
+  "caption": "아무도 몰라도 된다.\n오늘 애쓴 건 네가 안다.\n\n티 안 나는 일일수록 칭찬이 없다. 자기 전에 스스로에게 한마디 해주자. 오늘 수고했다.\n\n💬 오늘 아무도 몰라준 수고, 여기 적고 가.\n\n🌙 아침 한 줄, 밤 한 줄. 팔로우하면 매일 만나요\n\n의욕이 없을 때 읽는 자기계발 글귀와 동기부여 명언을 모아요.\n\n@daily_wealthy_one\n\n#자기계발 #명언 #글귀 #좋은글귀",
+  "trial": true,
+  "style": {
+    "intro": "reveal",
+    "music": "soft",
+    "zoom": "soft",
+    "length": "normal"
+  },
+  "test": {
+    "id": 1,
+    "arm": "challenger"
+  },
+  "duration": 6
+}
