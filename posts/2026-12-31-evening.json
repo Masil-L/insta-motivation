@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-31",
+  "slot": "evening",
+  "quoteId": "o029",
+  "format": "reel",
+  "template": "road",
+  "hook": "어제랑 오늘이 똑같은 사람",
+  "plannedTime": "22:00",
+  "explore": false,
+  "attempts": 1,
+  "caption": "퇴근길 한 정거장만\n다르게 걸어봐라.\n\n하루를 통째로 바꾸기는 어렵다. 내리는 정거장, 점심 메뉴, 자기 전 10분. 하나만 달라도 오늘은 어제와 다른 날이다.\n\n💬 내일 딱 하나 바꾼다면 뭘 바꿀래?\n\n📌 저장해 두면 흔들리는 날 바로 꺼내 볼 수 있어요\n\n아침에 읽는 동기부여 글귀와 자기 전에 읽는 짧은 명언을 매일 올려요.\n\n@daily_wealthy_one\n\n#동기부여글귀 #명언 #글귀 #동기부여",
+  "trial": true,
+  "style": {
+    "intro": "still",
+    "music": "soft",
+    "zoom": "soft",
+    "length": "normal"
+  },
+  "test": {
+    "id": 1,
+    "arm": "champion"
+  },
+  "duration": 6
+}
