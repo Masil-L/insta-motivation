@@ -1,0 +1,24 @@
+{
+  "date": "2027-01-01",
+  "slot": "morning",
+  "quoteId": "p010",
+  "format": "reel",
+  "template": "stars",
+  "hook": "빨리 이루고 싶어 초조할 때",
+  "plannedTime": "06:30",
+  "explore": false,
+  "attempts": 1,
+  "caption": "큰일은 무엇이든\n갑자기 생겨나지 않는다.\n— 에픽테토스, 『담화록』\n\n에픽테토스는 이 말에 이어 포도와 무화과 이야기를 한다. 열매를 원하면 꽃이 피고 익을 시간을 주라고. 심은 지 얼마나 됐는지 먼저 세어보자.\n\n💬 지금 익어가는 중인 일이 있어?\n\n✉️ 떠오르는 사람이 있으면 조용히 보내 주세요\n\n취업 준비, 공부, 직장 생활로 지친 날 읽기 좋은 위로 글귀예요.\n\n@daily_wealthy_one\n\n#동기부여글귀 #오늘의명언 #명언 #동기부여",
+  "trial": false,
+  "style": {
+    "intro": "still",
+    "music": "soft",
+    "zoom": "soft",
+    "length": "normal"
+  },
+  "test": {
+    "id": 1,
+    "arm": "champion"
+  },
+  "duration": 6
+}
