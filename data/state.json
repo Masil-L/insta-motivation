@@ -1,5 +1,5 @@
 {
-  "nextIndex": 37,
+  "nextIndex": 38,
   "history": [
     {
       "date": "2026-12-06",
@@ -481,6 +481,30 @@
       "test": {
         "id": 1,
         "arm": "challenger"
+      }
+    },
+    {
+      "date": "2026-12-31",
+      "slot": "evening",
+      "quoteId": "o029",
+      "format": "reel",
+      "template": "road",
+      "plannedTime": "22:00",
+      "explore": false,
+      "postedAt": "22:01",
+      "mediaId": "18393387511232082",
+      "hook": "어제랑 오늘이 똑같은 사람",
+      "duration": 6,
+      "trial": false,
+      "style": {
+        "intro": "still",
+        "music": "soft",
+        "zoom": "soft",
+        "length": "normal"
+      },
+      "test": {
+        "id": 1,
+        "arm": "champion"
       }
     }
   ]
