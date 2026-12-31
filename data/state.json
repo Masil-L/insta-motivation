@@ -1,5 +1,5 @@
 {
-  "nextIndex": 38,
+  "nextIndex": 39,
   "history": [
     {
       "date": "2026-12-06",
@@ -494,6 +494,30 @@
       "postedAt": "22:01",
       "mediaId": "18393387511232082",
       "hook": "어제랑 오늘이 똑같은 사람",
+      "duration": 6,
+      "trial": false,
+      "style": {
+        "intro": "still",
+        "music": "soft",
+        "zoom": "soft",
+        "length": "normal"
+      },
+      "test": {
+        "id": 1,
+        "arm": "champion"
+      }
+    },
+    {
+      "date": "2027-01-01",
+      "slot": "morning",
+      "quoteId": "p010",
+      "format": "reel",
+      "template": "stars",
+      "plannedTime": "06:30",
+      "explore": false,
+      "postedAt": "06:31",
+      "mediaId": "18209459647332759",
+      "hook": "빨리 이루고 싶어 초조할 때",
       "duration": 6,
       "trial": false,
       "style": {
