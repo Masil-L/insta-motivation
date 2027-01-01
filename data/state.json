@@ -1,5 +1,5 @@
 {
-  "nextIndex": 40,
+  "nextIndex": 41,
   "history": [
     {
       "date": "2026-12-06",
@@ -542,6 +542,30 @@
       "postedAt": "22:02",
       "mediaId": "18182155864410499",
       "hook": "남들보다 느려서 답답한 날",
+      "duration": 6,
+      "trial": false,
+      "style": {
+        "intro": "reveal",
+        "music": "soft",
+        "zoom": "soft",
+        "length": "normal"
+      },
+      "test": {
+        "id": 1,
+        "arm": "challenger"
+      }
+    },
+    {
+      "date": "2027-01-02",
+      "slot": "morning",
+      "quoteId": "o031",
+      "format": "reel",
+      "template": "dawn",
+      "plannedTime": "07:30",
+      "explore": true,
+      "postedAt": "07:31",
+      "mediaId": "18090897299710172",
+      "hook": "거울 보기 싫은 날",
       "duration": 6,
       "trial": false,
       "style": {
