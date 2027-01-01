@@ -1,0 +1,24 @@
+{
+  "date": "2027-01-02",
+  "slot": "morning",
+  "quoteId": "o031",
+  "format": "reel",
+  "template": "dawn",
+  "hook": "거울 보기 싫은 날",
+  "plannedTime": "07:30",
+  "explore": true,
+  "attempts": 1,
+  "caption": "지금은 1화다.\n결말은 아직 안 썼다.\n\n드라마 1화의 주인공은 대개 꼴이 말이 아니다. 거기서 꺼버리면 뒷이야기를 못 본다.\n\n💬 네 이야기 1화의 제목을 붙인다면?\n\n📌 저장해 두면 흔들리는 날 바로 꺼내 볼 수 있어요\n\n아침에 읽는 동기부여 글귀와 자기 전에 읽는 짧은 명언을 매일 올려요.\n\n@daily_wealthy_one\n\n#좋은글귀 #마인드셋 #오늘의명언 #동기부여",
+  "trial": true,
+  "style": {
+    "intro": "reveal",
+    "music": "soft",
+    "zoom": "soft",
+    "length": "normal"
+  },
+  "test": {
+    "id": 1,
+    "arm": "challenger"
+  },
+  "duration": 6
+}
