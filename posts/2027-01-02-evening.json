@@ -1,0 +1,24 @@
+{
+  "date": "2027-01-02",
+  "slot": "evening",
+  "quoteId": "o032",
+  "format": "reel",
+  "template": "dusk",
+  "hook": "버틴다는 말만 나올 때",
+  "plannedTime": "19:00",
+  "explore": true,
+  "attempts": 1,
+  "caption": "오늘도 나간 것만으로\n할 일 하나는 끝냈다.\n\n버티는 날에는 잘한 일이 안 보인다. 오늘 해낸 것 중 제일 작은 것 하나만 적어 두자.\n\n💬 오늘 버티면서 해낸 일 하나만 적어볼래?\n\n✉️ 떠오르는 사람이 있으면 조용히 보내 주세요\n\n취업 준비, 공부, 직장 생활로 지친 날 읽기 좋은 위로 글귀예요.\n\n@daily_wealthy_one\n\n#글귀 #명언 #오늘의명언 #자기계발",
+  "trial": true,
+  "style": {
+    "intro": "still",
+    "music": "soft",
+    "zoom": "soft",
+    "length": "normal"
+  },
+  "test": {
+    "id": 1,
+    "arm": "champion"
+  },
+  "duration": 6
+}
