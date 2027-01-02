@@ -1,5 +1,5 @@
 {
-  "nextIndex": 41,
+  "nextIndex": 42,
   "history": [
     {
       "date": "2026-12-06",
@@ -577,6 +577,30 @@
       "test": {
         "id": 1,
         "arm": "challenger"
+      }
+    },
+    {
+      "date": "2027-01-02",
+      "slot": "evening",
+      "quoteId": "o032",
+      "format": "reel",
+      "template": "dusk",
+      "plannedTime": "19:00",
+      "explore": true,
+      "postedAt": "19:01",
+      "mediaId": "18083619818735596",
+      "hook": "버틴다는 말만 나올 때",
+      "duration": 6,
+      "trial": false,
+      "style": {
+        "intro": "still",
+        "music": "soft",
+        "zoom": "soft",
+        "length": "normal"
+      },
+      "test": {
+        "id": 1,
+        "arm": "champion"
       }
     }
   ]
